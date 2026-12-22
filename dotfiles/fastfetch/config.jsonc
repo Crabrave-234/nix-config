@@ -1,0 +1,107 @@
+{
+"logo": {
+    "source": "~/Pictures/logos/*",
+    "type": "kitty",
+    "height": 16
+  },
+  "display": {
+    "separator": " ",
+    "brightColor": false
+  },
+  "modules": [
+    {
+      "type": "title",
+      "color": {
+        "user": "blue",
+        "at": "blue",
+        "host": "blue"
+      }
+    },
+    {
+      "type": "separator",
+      "string": "─",
+      "outputColor": "38;5;12",
+    },
+    {
+      "type": "os",
+      "key": "󰣇 ",
+      "format": "{2}",
+      "keyColor": "blue",
+      "outputColor": "blue"
+    },
+    {
+      "type": "kernel",
+      "key": " ",
+      "format": "{2}",
+      "keyColor": "38;5;12",
+      "outputColor": "38;5;12"
+    },
+    {
+      "type": "custom",
+      "key": " ",
+      "format": "Hyprland",
+      "keyColor": "cyan",
+      "outputColor": "cyan"
+    },
+    {
+      "type": "terminal",
+      "key": " ",
+      "keyColor": "38;5;14",
+      "outputColor": "38;5;14"
+    },
+    {
+      "type": "shell",
+      "key": " ",
+      "keyColor": "green",
+      "outputColor": "green"
+    },
+    {
+      "type": "display",
+      "key": "󰍹 ",
+      "format": "{1}x{2} @ {3}hz [{7}]",
+      "keyColor": "38;5;10",
+      "outputColor": "38;5;10"
+    },
+    {
+      "type": "cpu",
+      "key": " ",
+      "format": "{1} @ {7}",
+      "keyColor": "yellow",
+      "outputColor": "yellow"
+    },
+    {
+      "type": "custom",
+      "key": "󰢮 ",
+      "format": "AMD Radeon RX 5500M [Navi 14]",
+      "keyColor": "magenta",
+      "outputColor": "magenta"
+    },
+    {
+      "type": "memory",
+      "key": " ",
+      "keyColor": "38;5;13",
+      "outputColor": "38;5;13"
+    },
+    {
+      "type": "disk",
+      "key": "󰋊 ",
+      "folders": "/",
+      "format": "{1} / {2} ({3})",
+      "keyColor": "white",
+      "outputColor": "white"
+    },
+    {
+      "type": "uptime",
+      "key": "󱫐 ",
+      "keyColor": "38;5;15",
+      "outputColor": "38;5;15"
+    },
+    "break",
+    {
+      "type": "colors",
+      "symbol": "circle"
+    },
+    "break",
+    "break",
+  ]
+}

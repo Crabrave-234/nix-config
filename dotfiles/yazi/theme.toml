@@ -1,0 +1,14 @@
+[mode]
+normal_main = { fg = "black", bg = "blue", bold = true }
+normal_alt  = { fg = "blue", bg = "black" }
+
+select_main = { fg = "black", bg = "red", bold = true }
+select_alt  = { fg = "red", bg = "black" }
+
+unset_main  = { fg = "black", bg = "red", bold = true }
+unset_alt   = { fg = "red", bg = "black" }
+
+[mgr]
+preview_hovered = { underline = true, bold = true }
+hovered = { fg = "black", bg = "blue", bold = true }
+

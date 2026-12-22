@@ -1,0 +1,12 @@
+[opener]
+edit = [
+    { run = 'nvim %s', block = true, desc = "NeoVim" }
+]
+kview = [
+    { run = '~/.local/bin/kview %s', block = true, desc = "Open with kview script" }
+]
+
+[open]
+prepend_rules = [
+    { mime = "image/*", use = [ "kview" ] }
+]

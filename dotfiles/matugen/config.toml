@@ -1,0 +1,18 @@
+[config]
+[config.wallpaper]
+command = "awww img '{{ image }}' --transition-type random --transition-fps 144"
+set = true
+
+[templates.kitty]
+input_path = "~/.config/matugen/templates/kitty.conf"
+output_path = "~/.cache/kitty/current-theme.conf"
+post_hook = "kitten @ --to=unix:/tmp/mykitty set-colors -a -c ~/.cache/kitty/current-theme.conf || pkill -SIGUSR1 -x kitty"
+
+[templates.quickshell]
+input_path = "~/.config/matugen/templates/quickshell.json"
+output_path = "~/.cache/quickshell/matugen_tokens.json"
+
+[templates.current_wall]
+input_path = "~/.config/matugen/templates/current_wall"
+output_path = "~/.cache/current_wallpaper"
+
