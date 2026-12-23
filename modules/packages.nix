@@ -29,10 +29,6 @@ let
 in
 {
   programs.git.enable = true;
-  programs.neovim = {
-    enable = true;
-    defaultEditor = true;
-  };
   programs.chromium.enable = true;
 
   environment.pathsToLink = [

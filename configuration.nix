@@ -1,4 +1,4 @@
-{ lib, ... }:
+{ lib, nixvim, ... }:
 
 {
   imports = [
@@ -63,6 +63,7 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "backup";
+    sharedModules = [ nixvim.homeModules.nixvim ];
     users.kaushik = import ./home.nix;
   };
 

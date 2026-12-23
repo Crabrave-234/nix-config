@@ -3,6 +3,7 @@
 {
   imports = [
     ./theme.nix
+    ./nvim.nix
   ];
 
   home.username = "kaushik";
@@ -26,7 +27,6 @@
     "matugen".source = ./dotfiles/matugen;
     "mimeapps.list".source = ./dotfiles/mimeapps.list;
     "mpv".source = ./dotfiles/mpv;
-    "nvim".source = ./dotfiles/nvim;
     "quickshell".source = ./dotfiles/quickshell;
     "user-dirs.conf".source = ./dotfiles/user-dirs.conf;
     "user-dirs.dirs".source = ./dotfiles/user-dirs.dirs;
