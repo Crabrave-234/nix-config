@@ -17,6 +17,8 @@
     opts = {
       number = true;
       relativenumber = true;
+      cursorlineopt = "number";
+      statuscolumn = "%s%=%{v:relnum ? v:relnum : v:lnum} ";
       mouse = "a";
       clipboard = "unnamedplus";
       termguicolors = true;
@@ -34,6 +36,18 @@
       splitbelow = true;
       splitright = true;
     };
+    autoCmd = [
+      {
+        event = [ "ColorScheme" "VimEnter" ];
+        callback.__raw = ''
+          function()
+            local hl = vim.api.nvim_get_hl(0, { name = "CursorLineNr", link = false })
+            hl.bold = true
+            vim.api.nvim_set_hl(0, "CursorLineNr", hl)
+          end
+        '';
+      }
+    ];
 
     performance = {
       byteCompileLua = {
@@ -104,6 +118,14 @@
       snacks = {
         enable = true;
         settings = {
+          indent = {
+            enabled = true;
+            char = "|";
+            scope = {
+              enabled = true;
+              char = "|";
+            };
+          };
           dashboard = {
             enabled = true;
             preset = {

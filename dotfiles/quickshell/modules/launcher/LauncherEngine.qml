@@ -164,34 +164,22 @@ Item {
         Apps.releaseDefaultApps();
     }
 
-    function copyTextSafely(text, label) {
+    function copyText(text, label) {
         var val = String(text ?? "");
         Quickshell.execDetached(["wl-copy", "--", val]);
-        Notifications.pushLocal({
-            appName: "Launcher",
-            appIcon: "edit-copy",
-            summary: label || "Copied to Clipboard",
-            body: val
-        });
     }
 
     function executeItem(item) {
         if (!item || item.type === "info") return;
 
         if (item.type === "calc" || item.type === "copy") {
-            copyTextSafely(item.result !== undefined ? item.result : item.text, item.badge);
+            copyText(item.result !== undefined ? item.result : item.text, item.badge);
         } else if (item.type === "clipboard") {
             Quickshell.execDetached([
                 "sh", "-c",
                 "cliphist decode \"$1\" | wl-copy",
                 "sh", String(item.id)
             ]);
-            Notifications.pushLocal({
-                appName: "Launcher",
-                appIcon: "edit-copy",
-                summary: "Copied from Clipboard",
-                body: "Clip #" + String(item.id) + " copied"
-            });
         } else if (item.type === "file") {
             Quickshell.execDetached(["xdg-open", item.path]);
         } else if (item.type === "action") {
