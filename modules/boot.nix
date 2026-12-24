@@ -46,7 +46,6 @@
   hardware.cpu.amd.updateMicrocode = true;
   hardware.graphics = {
     enable = true;
-    enable32Bit = false;
   };
 
   services.fstrim.enable = true;

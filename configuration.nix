@@ -11,6 +11,7 @@
     ./modules/services.nix
     ./modules/users.nix
     ./modules/packages.nix
+    #./modules/gaming.nix
   ];
 
   nix.settings = {

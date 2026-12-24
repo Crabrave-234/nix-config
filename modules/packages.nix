@@ -42,7 +42,7 @@ in
       pip
     ]))
     # CLI & Utilities
-    p7zip
+    _7zz-rar
     btop
     eza
     chromium
@@ -92,6 +92,7 @@ in
     qt6.qtwayland
     mpv-unwrapped
     obsidian
+    qbittorrent
     # Development
     intellij-idea
     maven
