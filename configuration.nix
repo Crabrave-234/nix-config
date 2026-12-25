@@ -10,7 +10,7 @@
     ./modules/desktop.nix
     ./modules/users.nix
     ./modules/packages.nix
-    #./modules/gaming.nix
+    ./modules/gaming.nix
   ];
 
   nix.settings = {
@@ -67,5 +67,5 @@
     users.kaushik = import ./home.nix;
   };
 
-  system.stateVersion = "27.05";
+  system.stateVersion = "26.11";
 }

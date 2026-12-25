@@ -8,7 +8,7 @@
 
   home.username = "kaushik";
   home.homeDirectory = "/home/kaushik";
-  home.stateVersion = "27.05";
+  home.stateVersion = "26.11";
 
   programs.home-manager.enable = true;
 
