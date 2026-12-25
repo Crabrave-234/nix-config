@@ -26,7 +26,7 @@
       system = "x86_64-linux";
       specialArgs = { inherit m3shapes antigravity-nix nixvim; };
       modules = [
-        ./configuration.nix
+        ./config/main.nix
         home-manager.nixosModules.home-manager
       ];
     };

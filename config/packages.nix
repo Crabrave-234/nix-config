@@ -4,7 +4,7 @@ let
   servicecore = pkgs.stdenv.mkDerivation {
     pname = "servicecore";
     version = "1.0";
-    src = ../dotfiles/quickshell/servicecore;
+    src = ./userspace/dotfiles/quickshell/servicecore;
     nativeBuildInputs = with pkgs; [
       cmake
       ninja

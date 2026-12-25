@@ -2,8 +2,8 @@
 
 {
   imports = [
-    ./modules/theme.nix
-    ./modules/nvim.nix
+    ./theme.nix
+    ./nvim.nix
   ];
 
   home.username = "kaushik";

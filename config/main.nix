@@ -2,14 +2,14 @@
 
 {
   imports = [
-    ./hardware-configuration.nix
-    ./modules/boot.nix
-    ./modules/networking.nix
-    ./modules/hardware.nix
-    ./modules/desktop.nix
-    ./modules/users.nix
-    ./modules/packages.nix
-    ./modules/gaming.nix
+    ../hardware-configuration.nix
+    ./system/boot.nix
+    ./system/networking.nix
+    ./system/hardware.nix
+    ./userspace/users.nix
+    ./gaming/gaming.nix
+    ./packages.nix
+    ./desktop.nix
   ];
 
   nix.settings = {
@@ -54,7 +54,7 @@
     useUserPackages = true;
     backupFileExtension = "backup";
     sharedModules = [ nixvim.homeModules.nixvim ];
-    users.kaushik = import ./home.nix;
+    users.kaushik = import ./userspace/home.nix;
   };
 
   system.stateVersion = "26.11";

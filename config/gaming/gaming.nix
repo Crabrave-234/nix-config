@@ -6,7 +6,7 @@ let
     ps.aiohttp
   ]);
   phonepad = pkgs.writeShellScriptBin "phonepad" ''
-    exec ${phonepadPython}/bin/python3 ${./phonepad}/phonepad.py "$@"
+    exec ${phonepadPython}/bin/python3 ${./.}/phonepad.py "$@"
   '';
 in
 {

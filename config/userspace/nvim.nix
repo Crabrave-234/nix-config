@@ -30,7 +30,8 @@
       tabstop = 2;
       shiftwidth = 2;
       expandtab = true;
-      smartindent = true;
+      autoindent = true;
+      smartindent = false;
       wrap = false;
       scrolloff = 6;
       splitbelow = true;
@@ -126,10 +127,15 @@
         enable = true;
         settings = {
           keymap.preset = "super-tab";
+          signature.enabled = true;
           completion = {
+            accept.auto_brackets.enabled = true;
             list.selection = {
-              preselect = false;
+              preselect = true;
               auto_insert = false;
+            };
+            menu.draw = {
+              treesitter = [ "lsp" ];
             };
             documentation = {
               auto_show = true;
@@ -146,6 +152,13 @@
               };
             };
           };
+        };
+      };
+
+      nvim-autopairs = {
+        enable = true;
+        settings = {
+          check_ts = true;
         };
       };
 
@@ -215,27 +228,6 @@
           toml
           yaml
         ];
-      };
-
-      lsp = {
-        enable = true;
-        servers = {
-          rust_analyzer = {
-            enable = true;
-            installCargo = false;
-            installRustc = false;
-            package = null;
-          };
-        };
-        keymaps = {
-          lspBuf = {
-            gd = "definition";
-            gr = "references";
-            K = "hover";
-            "<leader>rn" = "rename";
-            "<leader>ca" = "code_action";
-          };
-        };
       };
     };
 
