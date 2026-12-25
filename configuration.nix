@@ -5,7 +5,6 @@
     ./hardware-configuration.nix
     ./modules/boot.nix
     ./modules/networking.nix
-    ./modules/power.nix
     ./modules/hardware.nix
     ./modules/desktop.nix
     ./modules/users.nix
@@ -14,7 +13,6 @@
   ];
 
   nix.settings = {
-    auto-optimise-store = true;
     experimental-features = [ "nix-command" "flakes" ];
     extra-substituters = [ "https://hyprland.cachix.org" ];
     extra-trusted-public-keys = [ "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc=" ];
@@ -30,16 +28,9 @@
     RuntimeMaxUse = "20M";
   };
 
-  nix.gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 7d";
-    };
-
   environment.defaultPackages = lib.mkForce [ ];
   programs.nano.enable = false;
   programs.command-not-found.enable = false;
-
   nixpkgs.config.allowUnfree = true;
 
   time.timeZone = "Asia/Kolkata";
@@ -57,7 +48,6 @@
     info.enable = false;
     dev.enable = false;
   };
-
 
   home-manager = {
     useGlobalPkgs = true;

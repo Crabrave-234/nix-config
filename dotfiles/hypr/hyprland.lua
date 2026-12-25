@@ -36,7 +36,7 @@ hl.gesture({
 
 hl.config({
 	cursor = { no_hardware_cursors = true },
-	xwayland = { enabled = false },
+	xwayland = { enabled = true },
 	animations = { enabled = true },
 	dwindle = { preserve_split = true },
 

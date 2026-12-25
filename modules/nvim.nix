@@ -120,10 +120,14 @@
         settings = {
           indent = {
             enabled = true;
-            char = "|";
+            indent = {
+              enabled = true;
+            };
             scope = {
               enabled = true;
-              char = "|";
+              	treesitter = {
+                  enabled = false;
+              };
             };
           };
           dashboard = {

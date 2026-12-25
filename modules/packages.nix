@@ -5,32 +5,27 @@ let
     pname = "servicecore";
     version = "1.0";
     src = ../dotfiles/quickshell/servicecore;
-
     nativeBuildInputs = with pkgs; [
       cmake
       ninja
       pkg-config
     ];
-
     buildInputs = with pkgs; [
       qt6.qtbase
       qt6.qtdeclarative
       udev
     ];
-
     dontWrapQtApps = true;
-
-    # CMakeLists.txt installs to "servicecore/" relative to CMAKE_INSTALL_PREFIX
     postInstall = ''
       mkdir -p $out/lib/qt-6/qml
       mv $out/servicecore $out/lib/qt-6/qml/servicecore
     '';
   };
 in
+
 {
   programs.git.enable = true;
   programs.chromium.enable = true;
-
   environment.pathsToLink = [
     "/lib/qt-6/qml"
     "/share/zsh-autosuggestions"
@@ -38,10 +33,8 @@ in
   ];
 
   environment.systemPackages = with pkgs; [
-    (python3.withPackages (ps: with ps; [
-      pip
-    ]))
-    # CLI & Utilities
+
+    (python3.withPackages (ps: with ps; [pip]))
     _7zip-zstd-rar
     btop
     eza
@@ -61,7 +54,7 @@ in
     zsh-autosuggestions
     zsh-patina
     zsh-powerlevel10k
-    # Hardware, Networking & Audio
+
     bluez
     bluez-tools
     brightnessctl
@@ -73,10 +66,9 @@ in
     usbutils
     wiremix
     wireless-regdb
-    # Wayland, Hyprland & Desktop
+
     awww
     cliphist
-    grim
     hypridle
     hyprshot
     kitty
@@ -84,27 +76,22 @@ in
     quickshell
     m3shapes.packages.${pkgs.stdenv.hostPlatform.system}.default
     servicecore
-    slurp
+
     wl-clipboard
-    xdg-user-dirs
     xdg-utils
     qt6.qtwayland
     mpv-unwrapped
     obsidian
-    # Development
+    antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli
+
     intellij-idea
-    maven
-    # Rust toolchain
+    jdk
     rustc
     cargo
     rustfmt
     clippy
     rust-analyzer
     pkg-config
-    # AI Stuff
-    llama-cpp-vulkan
-    opencode
-    antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli
   ];
 
   environment.variables = {

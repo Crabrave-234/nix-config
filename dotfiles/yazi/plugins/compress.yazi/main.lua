@@ -177,7 +177,7 @@ local archive_commands = {
 	},
 	["%.rar$"] = {
 		{
-			command = "rar",
+			command = "7z",
 			args = { "a" },
 			level_arg = "-m",
 			level_min = 0,

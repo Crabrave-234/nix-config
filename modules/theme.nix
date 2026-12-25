@@ -18,8 +18,6 @@ let
     gtk-theme-name=${themeName}
   '';
 
-  # Import the mutable matugen-generated file directly so the gtk-* directories
-  # can remain pure read-only Nix store symlinks.
   gtkCss = pkgs.writeText "gtk.css" ''
     @import url("file://${config.xdg.cacheHome}/gtk-colors.css");
   '';
@@ -52,17 +50,12 @@ in
     papirus-icon-theme
   ];
 
-  # Sets QT_QPA_PLATFORMTHEME and installs qt5ct/qt6ct without writing inside
-  # ~/.config/qt5ct or ~/.config/qt6ct.
   qt = {
     enable = true;
     platformTheme.name = "qtct";
     style.name = "fusion";
   };
 
-  # Symlink the entire directories instead of individual files inside them.
-  # (Requires disabling `gtk.enable` and `home.pointerCursor.gtk.enable` so
-  # Home Manager doesn't write child files into gtk-3.0/ or gtk-4.0/.)
   xdg.configFile = {
     "gtk-3.0".source = gtkDir "gtk-3.0";
     "gtk-4.0".source = gtkDir "gtk-4.0";
@@ -82,7 +75,6 @@ in
     '';
   };
 
-  # Keeps libadwaita, portals, and GNOME/GTK4 apps in sync
   dconf.settings."org/gnome/desktop/interface" = {
     color-scheme = "prefer-dark";
     gtk-theme = themeName;
