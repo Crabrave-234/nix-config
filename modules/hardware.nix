@@ -1,6 +1,8 @@
 { pkgs, ... }:
 
 {
+  hardware.uinput.enable = true;
+
   hardware.bluetooth = {
     enable = true;
     powerOnBoot = true;

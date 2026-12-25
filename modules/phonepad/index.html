@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1115">
+<title>PhonePad</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #191d24;
+    --edge: #2b313d;
+    --fg: #e8ecf2;
+    --muted: #8a94a6;
+    --accent: #4f8cff;
+    --ok: #34d399;
+    --bad: #f87171;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .pad {
+    display: grid;
+    grid-template-rows: 52px 1fr 38px;
+    width: 100%;
+    height: 100%;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 8px;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--bad);
+  }
+  .dot.ok { background: var(--ok); }
+  .btn {
+    background: var(--panel);
+    border: 1px solid var(--edge);
+    color: var(--fg);
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    transition: background 40ms, transform 40ms, border-color 40ms;
+  }
+  .btn.active {
+    background: var(--accent);
+    border-color: #7eaaff;
+    color: #fff;
+    transform: scale(0.95);
+  }
+  .main {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    min-height: 0;
+  }
+  .side {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    height: 100%;
+    gap: 10px;
+  }
+  .stick-zone {
+    position: relative;
+    width: min(36vh, 170px);
+    height: min(36vh, 170px);
+    border-radius: 50%;
+    background: radial-gradient(circle at center, #1d222b 0%, #141820 70%);
+    border: 2px solid var(--edge);
+    flex-shrink: 0;
+  }
+  .stick-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44%;
+    height: 44%;
+    margin-left: -22%;
+    margin-top: -22%;
+    border-radius: 50%;
+    background: #2c3442;
+    border: 2px solid #4a556a;
+    pointer-events: none;
+  }
+  .stick-zone.active .stick-knob {
+    background: #3d5a99;
+    border-color: var(--accent);
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, min(11vh, 46px));
+    grid-template-rows: repeat(3, min(11vh, 46px));
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .abxy {
+    display: grid;
+    grid-template-columns: repeat(3, min(12vh, 50px));
+    grid-template-rows: repeat(3, min(12vh, 50px));
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .abxy .btn, .dpad .btn { border-radius: 50%; }
+  .abxy .btn.a { border-color: #22c55e66; color: #86efac; }
+  .abxy .btn.b { border-color: #ef444466; color: #fca5a5; }
+  .abxy .btn.x { border-color: #3b82f666; color: #93c5fd; }
+  .abxy .btn.y { border-color: #eab30866; color: #fde047; }
+  .abxy .btn.active { color: #fff; }
+  .mid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+  .mid .btn {
+    width: 68px;
+    height: 34px;
+    border-radius: 999px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .bottom {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .bottom .btn {
+    padding: 0 18px;
+    height: 30px;
+    font-size: 11px;
+    border-radius: 999px;
+    color: var(--muted);
+  }
+  @media (orientation: portrait) {
+    .main { grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
+    .stick-zone { width: 132px; height: 132px; }
+  }
+</style>
+</head>
+<body>
+<div class="pad">
+  <div class="top">
+    <div class="btn" data-trig="lt">LT</div>
+    <div class="btn" data-btn="lb">LB</div>
+    <div class="status"><span class="dot" id="dot"></span><span id="st">Connecting</span></div>
+    <div class="btn" data-btn="rb">RB</div>
+    <div class="btn" data-trig="rt">RT</div>
+  </div>
+
+  <div class="main">
+    <div class="side">
+      <div class="stick-zone" data-stick="l"><div class="stick-knob"></div></div>
+      <div class="dpad">
+        <div></div><div class="btn" data-dpad="0,-1">▲</div><div></div>
+        <div class="btn" data-dpad="-1,0">◀</div><div></div><div class="btn" data-dpad="1,0">▶</div>
+        <div></div><div class="btn" data-dpad="0,1">▼</div><div></div>
+      </div>
+    </div>
+
+    <div class="mid">
+      <div class="btn" data-btn="back">BACK</div>
+      <div class="btn" data-btn="guide">XBOX</div>
+      <div class="btn" data-btn="start">START</div>
+    </div>
+
+    <div class="side">
+      <div class="abxy">
+        <div></div><div class="btn y" data-btn="y">Y</div><div></div>
+        <div class="btn x" data-btn="x">X</div><div></div><div class="btn b" data-btn="b">B</div>
+        <div></div><div class="btn a" data-btn="a">A</div><div></div>
+      </div>
+      <div class="stick-zone" data-stick="r"><div class="stick-knob"></div></div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="btn" data-btn="l3">L3</div>
+    <div class="btn" id="fs">FULLSCREEN</div>
+    <div class="btn" data-btn="r3">R3</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const dot = document.getElementById("dot");
+  const st = document.getElementById("st");
+  const fsBtn = document.getElementById("fs");
+  let ws = null;
+  let retry = null;
+
+  function send(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(obj));
+    }
+  }
+
+  function vibe(ms = 10) {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  }
+
+  function connect() {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    ws = new WebSocket(`${proto}//${location.host}/ws`);
+    ws.onopen = () => {
+      dot.classList.add("ok");
+      st.textContent = "Connected";
+    };
+    ws.onclose = () => {
+      dot.classList.remove("ok");
+      st.textContent = "Reconnecting";
+      clearTimeout(retry);
+      retry = setTimeout(connect, 1000);
+    };
+    ws.onerror = () => ws.close();
+  }
+  connect();
+
+  fsBtn.addEventListener("pointerdown", () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+      screen.orientation?.lock?.("landscape").catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+
+  // Buttons with multi-touch pointer capture
+  document.querySelectorAll("[data-btn]").forEach(el => {
+    const key = el.dataset.btn;
+    const held = new Set();
+    const down = e => {
+      e.preventDefault();
+      el.setPointerCapture?.(e.pointerId);
+      if (held.size === 0) {
+        el.classList.add("active");
+        vibe(8);
+        send({ t: "b", k: key, v: 1 });
+      }
+      held.add(e.pointerId);
+    };
+    const up = e => {
+      held.delete(e.pointerId);
+      if (held.size === 0) {
+        el.classList.remove("active");
+        send({ t: "b", k: key, v: 0 });
+      }
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("lostpointercapture", up);
+  });
+
+  // Triggers (digital full press for simplicity & speed)
+  document.querySelectorAll("[data-trig]").forEach(el => {
+    const key = el.dataset.trig;
+    const held = new Set();
+    const down = e => {
+      e.preventDefault();
+      el.setPointerCapture?.(e.pointerId);
+      if (held.size === 0) {
+        el.classList.add("active");
+        vibe(10);
+        send({ t: "tr", k: key, v: 255 });
+      }
+      held.add(e.pointerId);
+    };
+    const up = e => {
+      held.delete(e.pointerId);
+      if (held.size === 0) {
+        el.classList.remove("active");
+        send({ t: "tr", k: key, v: 0 });
+      }
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("lostpointercapture", up);
+  });
+
+  // D-pad
+  const activeDpad = new Map();
+  function emitDpad() {
+    let x = 0, y = 0;
+    activeDpad.forEach(([dx, dy]) => {
+      if (dx) x = dx;
+      if (dy) y = dy;
+    });
+    send({ t: "d", x, y });
+  }
+  document.querySelectorAll("[data-dpad]").forEach(el => {
+    const [dx, dy] = el.dataset.dpad.split(",").map(Number);
+    const down = e => {
+      e.preventDefault();
+      el.setPointerCapture?.(e.pointerId);
+      el.classList.add("active");
+      vibe(8);
+      activeDpad.set(e.pointerId, [dx, dy]);
+      emitDpad();
+    };
+    const up = e => {
+      if (activeDpad.delete(e.pointerId)) {
+        el.classList.remove("active");
+        emitDpad();
+      }
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("lostpointercapture", up);
+  });
+
+  // Analog sticks
+  document.querySelectorAll("[data-stick]").forEach(zone => {
+    const side = zone.dataset.stick;
+    const knob = zone.querySelector(".stick-knob");
+    let pid = null;
+    let rect = null;
+    let lastX = 0, lastY = 0;
+
+    function update(clientX, clientY) {
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.38;
+      let dx = (clientX - cx) / maxR;
+      let dy = (clientY - cy) / maxR;
+      const mag = Math.hypot(dx, dy);
+      if (mag > 1) { dx /= mag; dy /= mag; }
+      knob.style.transform = `translate(${dx * maxR}px, ${dy * maxR}px)`;
+      const qx = Math.round(dx * 100) / 100;
+      const qy = Math.round(dy * 100) / 100;
+      if (qx !== lastX || qy !== lastY) {
+        lastX = qx; lastY = qy;
+        send({ t: "s", k: side, x: qx, y: qy });
+      }
+    }
+
+    zone.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      if (pid !== null) return;
+      pid = e.pointerId;
+      rect = zone.getBoundingClientRect();
+      zone.setPointerCapture?.(pid);
+      zone.classList.add("active");
+      update(e.clientX, e.clientY);
+    });
+    zone.addEventListener("pointermove", e => {
+      if (e.pointerId !== pid) return;
+      e.preventDefault();
+      update(e.clientX, e.clientY);
+    });
+    const end = e => {
+      if (e.pointerId !== pid) return;
+      pid = null;
+      zone.classList.remove("active");
+      knob.style.transform = "";
+      lastX = 0; lastY = 0;
+      send({ t: "s", k: side, x: 0, y: 0 });
+    };
+    zone.addEventListener("pointerup", end);
+    zone.addEventListener("pointercancel", end);
+    zone.addEventListener("lostpointercapture", end);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) send({ t: "rst" });
+  });
+})();
+</script>
+</body>
+</html>
