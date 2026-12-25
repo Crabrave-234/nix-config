@@ -50,7 +50,7 @@ in
     poppler
     ripgrep
     which
-    yazi
+    (yazi.override { _7zz = _7zip-zstd-rar; })
     zsh-autosuggestions
     zsh-patina
     zsh-powerlevel10k
