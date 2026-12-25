@@ -35,6 +35,8 @@
       scrolloff = 6;
       splitbelow = true;
       splitright = true;
+      showmode = false;
+      cmdheight = 0;
     };
     autoCmd = [
       {
@@ -78,11 +80,43 @@
     plugins = {
       web-devicons.enable = true;
 
+      noice = {
+        enable = true;
+        settings = {
+          cmdline = {
+            enabled = true;
+            view = "cmdline_popup";
+          };
+          lsp = {
+            override = {
+              "vim.lsp.util.convert_input_to_markdown_lines" = true;
+              "vim.lsp.util.stylize_markdown" = true;
+            };
+          };
+          presets = {
+            command_palette = true;
+            long_message_to_split = true;
+            lsp_doc_border = true;
+          };
+        };
+      };
+
       lualine = {
         enable = true;
-        settings.options = {
-          theme = "tokyonight";
-          globalstatus = true;
+        settings = {
+          options = {
+            theme = "tokyonight";
+            globalstatus = true;
+          };
+          sections.lualine_z = [
+            {
+              __raw = ''
+                function()
+                  return " " .. os.date("%R")
+                end
+              '';
+            }
+          ];
         };
       };
 
