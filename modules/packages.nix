@@ -28,7 +28,6 @@ let
   };
 in
 {
-  programs.nix-ld.enable = true;
   programs.git.enable = true;
   programs.neovim = {
     enable = true;
@@ -45,9 +44,9 @@ in
   environment.systemPackages = with pkgs; [
     # CLI & Utilities
     p7zip
-    chromium
     btop
     eza
+    chromium
     fastfetch
     fd
     fzf
@@ -78,8 +77,6 @@ in
     wireless-regdb
     # Wayland, Hyprland & Desktop
     awww
-    bibata-cursors
-    catppuccin-gtk
     cliphist
     grim
     hypridle
@@ -94,7 +91,7 @@ in
     xdg-user-dirs
     xdg-utils
     qt6.qtwayland
-    mpv
+    mpv-unwrapped
     obsidian
     # Development
     intellij-idea

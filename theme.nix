@@ -76,7 +76,10 @@ in
     x11.enable = true;
     name = cursorName;
     size = cursorSize;
-    package = pkgs.bibata-cursors;
+    package = pkgs.runCommand "bibata-modern-classic" { } ''
+      mkdir -p $out/share/icons
+      cp -r ${pkgs.bibata-cursors}/share/icons/${cursorName} $out/share/icons/
+    '';
   };
 
   # Keeps libadwaita, portals, and GNOME/GTK4 apps in sync

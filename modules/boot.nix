@@ -10,6 +10,7 @@
   boot.loader.timeout = 0;
 
   boot.initrd = {
+    includeDefaultModules = false;
     compressor = "zstd";
     compressorArgs = ["-3" "-T0" ];
     kernelModules = [ "amdgpu" ];
@@ -31,11 +32,21 @@
     "vm.page-cluster" = 0;
   };
 
-  hardware.enableRedistributableFirmware = true;
-  hardware.cpu.amd.updateMicrocode = config.hardware.enableRedistributableFirmware;
+  boot.tmp.cleanOnBoot = true;
+
+  hardware.enableRedistributableFirmware = false;
+  hardware.firmware = [
+    (pkgs.runCommand "linux-firmware-minimal" { } ''
+      mkdir -p $out/lib/firmware
+      for dir in amd amdgpu amd-ucode mediatek; do
+        cp -r ${pkgs.linux-firmware}/lib/firmware/$dir $out/lib/firmware/$dir
+      done
+    '')
+  ];
+  hardware.cpu.amd.updateMicrocode = true;
   hardware.graphics = {
     enable = true;
-    enable32Bit = true;
+    enable32Bit = false;
   };
 
   services.fstrim.enable = true;

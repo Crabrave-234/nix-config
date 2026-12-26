@@ -21,11 +21,24 @@
     substituters = lib.mkForce [ "https://nixos-cache-proxy.cofob.dev" ];
   };
 
+  nix.channel.enable = false;
+  nix.registry = lib.mkForce { };
+
+  services.journald.settings.Journal = {
+    Audit = "keep";
+    SystemMaxUse = "50M";
+    RuntimeMaxUse = "20M";
+  };
+
   nix.gc = {
       automatic = true;
       dates = "weekly";
-      options = "--delete-older-than 14d";
+      options = "--delete-older-than 7d";
     };
+
+  environment.defaultPackages = lib.mkForce [ ];
+  programs.nano.enable = false;
+  programs.command-not-found.enable = false;
 
   nixpkgs.config.allowUnfree = true;
 

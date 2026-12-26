@@ -7,6 +7,7 @@
     enable = true;
     xwayland.enable = true;
   };
+  xdg.sounds.enable = false;
   xdg.portal = {
     enable = true;
     extraPortals = [
@@ -16,6 +17,7 @@
   };
 
   fonts = {
+    enableDefaultPackages = false;
     packages = with pkgs; [
       noto-fonts
       noto-fonts-color-emoji

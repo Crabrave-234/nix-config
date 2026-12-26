@@ -11,6 +11,6 @@
     isNormalUser = true;
     description = "kaushik";
     shell = pkgs.zsh;
-    extraGroups = [ "wheel" "docker" "video" "audio" ];
+    extraGroups = [ "wheel" "video" "audio" ];
   };
 }

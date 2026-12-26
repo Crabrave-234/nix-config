@@ -31,7 +31,6 @@
     "user-dirs.conf".source = ./dotfiles/user-dirs.conf;
     "user-dirs.dirs".source = ./dotfiles/user-dirs.dirs;
     "user-dirs.locale".source = ./dotfiles/user-dirs.locale;
-    "xsettingsd".source = ./dotfiles/xsettingsd;
     "yazi".source = ./dotfiles/yazi;
   };
 }
