@@ -21,11 +21,23 @@ let
       mv $out/servicecore $out/lib/qt-6/qml/servicecore
     '';
   };
+  vcgt-apply = pkgs.stdenv.mkDerivation {
+    pname = "vcgt-apply";
+    version = "1.0";
+    src = ./userspace/dotfiles/niri/vcgt_apply.c;
+    dontUnpack = true;
+    buildPhase = ''
+      $CC -O2 -Wall -Wextra -Werror -o vcgt-apply $src -lm
+    '';
+    installPhase = ''
+      mkdir -p $out/bin
+      cp vcgt-apply $out/bin/
+    '';
+  };
 in
 
 {
   programs.git.enable = true;
-  programs.chromium.enable = true;
   environment.pathsToLink = [
     "/lib/qt-6/qml"
     "/share/zsh-autosuggestions"
@@ -69,13 +81,14 @@ in
 
     awww
     cliphist
-    hypridle
     hyprshot
     kitty
     matugen
     quickshell
     m3shapes.packages.${pkgs.stdenv.hostPlatform.system}.default
     servicecore
+    vcgt-apply
+    xwayland-satellite
 
     wl-clipboard
     xdg-utils
@@ -92,6 +105,7 @@ in
     clippy
     rust-analyzer
     pkg-config
+    clang
   ];
 
   environment.variables = {

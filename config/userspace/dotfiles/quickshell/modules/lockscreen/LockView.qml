@@ -105,7 +105,7 @@ Item {
       property: "opacity"
       from: 0.0
       to: 1.0
-      duration: 540
+      duration: 280
       easing.type: Easing.BezierSpline
       easing.bezierCurve: [0.08, 0.92, 0.18, 1.0, 1.0, 1.0]
     }
@@ -177,7 +177,7 @@ Item {
       sourceSize.width: Math.max(1, Math.round(lockSurface.width / 2))
       sourceSize.height: Math.max(1, Math.round(lockSurface.height / 2))
       fillMode: Image.PreserveAspectCrop
-      asynchronous: true
+      asynchronous: false
       visible: false
     }
 

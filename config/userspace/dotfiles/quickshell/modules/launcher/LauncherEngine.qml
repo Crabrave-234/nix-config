@@ -203,7 +203,7 @@ Item {
       } else if (item.serviceAction === "nextWallpaper") {
         Theme.nextWallpaper();
       } else if (item.serviceAction === "exit") {
-        Hypr.exit();
+        Niri.exit();
       } else if (item.argv && item.argv.length > 0) {
         Quickshell.execDetached(item.argv);
       }

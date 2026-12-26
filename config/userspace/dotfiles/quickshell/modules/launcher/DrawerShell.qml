@@ -35,13 +35,13 @@ PanelWindow {
     right: true
   }
 
-  WlrLayershell.layer: Hypr.hasFullscreenFor(drawerWindow.screen) ? WlrLayer.Overlay : WlrLayer.Top
+  WlrLayershell.layer: WlrLayer.Overlay
   WlrLayershell.namespace: layerNamespace
   WlrLayershell.keyboardFocus: visible ? (isOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
 
   function _beginOpen() {
     closeHideTimer.stop();
-    var targetScr = Hypr.activeScreen;
+    var targetScr = Niri.activeScreen;
     if (targetScr) drawerWindow.screen = targetScr;
     visible = true;
     _slidIn = false;

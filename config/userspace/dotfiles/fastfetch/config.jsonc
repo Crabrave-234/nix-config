@@ -39,7 +39,7 @@
     {
       "type": "custom",
       "key": " ",
-      "format": "Hyprland",
+      "format": "Niri",
       "keyColor": "cyan",
       "outputColor": "cyan"
     },

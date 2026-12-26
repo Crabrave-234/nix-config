@@ -5,15 +5,14 @@
   programs.dconf.enable = true;
   xdg.sounds.enable = false;
 
-  programs.hyprland = {
+  programs.niri = {
     enable = true;
-    xwayland.enable = true;
+    useNautilus = false;
   };
 
   xdg.portal = {
     enable = true;
     extraPortals = [pkgs.xdg-desktop-portal-gtk];
-    config.hyprland.default = [ "hyprland" "gtk" ];
   };
 
   fonts = {

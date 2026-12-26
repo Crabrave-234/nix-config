@@ -44,7 +44,7 @@ Scope {
       if (_lockInitialized) return;
       _lockInitialized = true;
       if (!pam.active) pam.start();
-      var caps = HyprIpcBackend.queryCapsLockState();
+      var caps = NiriIpcBackend.queryCapsLockState();
       if (caps >= 0 && !lockRoot._capsToggledByUser) {
         lockRoot.capsLockOn = (caps === 1);
       }
@@ -197,7 +197,7 @@ Scope {
     surface: Component {
       WlSessionLockSurface {
         id: hostSurface
-        color: Theme.bg
+        color: "#000000"
 
         readonly property date currentTime: lockRoot.currentTime
         readonly property string loggedInUser: lockRoot.loggedInUser

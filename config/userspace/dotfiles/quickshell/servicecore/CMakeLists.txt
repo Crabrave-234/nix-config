@@ -39,8 +39,8 @@ qt_add_qml_module(servicecore
         src/app_search_backend.cpp
         src/launcher_router_backend.h
         src/launcher_router_backend.cpp
-        src/hypr_ipc_backend.h
-        src/hypr_ipc_backend.cpp
+        src/niri_ipc_backend.h
+        src/niri_ipc_backend.cpp
         src/theme_token_backend.h
         src/theme_token_backend.cpp
 )

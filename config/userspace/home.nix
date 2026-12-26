@@ -22,11 +22,11 @@
     "btop".source = ./dotfiles/btop;
     "chromium-flags.conf".source = ./dotfiles/chromium-flags.conf;
     "fastfetch".source = ./dotfiles/fastfetch;
-    "hypr".source = ./dotfiles/hypr;
     "kitty".source = ./dotfiles/kitty;
     "matugen".source = ./dotfiles/matugen;
     "mimeapps.list".source = ./dotfiles/mimeapps.list;
     "mpv".source = ./dotfiles/mpv;
+    "niri".source = ./dotfiles/niri;
     "quickshell".source = ./dotfiles/quickshell;
     "user-dirs.conf".source = ./dotfiles/user-dirs.conf;
     "user-dirs.dirs".source = ./dotfiles/user-dirs.dirs;

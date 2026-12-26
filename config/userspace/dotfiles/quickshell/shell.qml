@@ -2,20 +2,18 @@
 //@ pragma NativeTextRendering
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import qs.services
 import servicecore 1.0
 import qs.modules.overlays
 import qs.modules.launcher
-import qs.modules.lockscreen
 
 ShellRoot {
   id: root
 
   Component.onCompleted: {
     Theme;
-    Hypr;
+    Niri;
     Audio;
     OsdState;
     Power;
@@ -33,12 +31,6 @@ ShellRoot {
     target: SystemMonitorBackend
     property: "active"
     value: ShellState.launcherOpen
-  }
-
-  GlobalShortcut {
-    name: "launcher"
-    description: "Toggle application launcher"
-    onPressed: ShellState.toggleLauncher()
   }
 
   IpcHandler {
@@ -106,12 +98,8 @@ ShellRoot {
       }
     }
     function onLockedChanged() {
-      if (ShellState.locked) {
-        lockUnloadTimer.stop();
-        if (!lockLoader.active)
-          lockLoader.active = true;
-      } else if (lockLoader.active) {
-        lockUnloadTimer.restart();
+      if (ShellState.locked && !lockProc.running) {
+        lockProc.running = true;
       }
     }
   }
@@ -134,22 +122,18 @@ ShellRoot {
     LauncherWindow {}
   }
 
-  Timer {
-    id: lockUnloadTimer
-    interval: 250
-    repeat: false
-    onTriggered: {
-      if (!ShellState.locked && (!lockLoader.item || !lockLoader.item.hasActiveLock)) {
-        lockLoader.active = false;
-        if (typeof gc === "function")
-          gc();
-      }
+  Process {
+    id: lockProc
+    command: [
+      "env",
+      "QSG_RHI_BACKEND=vulkan",
+      "QSG_RENDER_LOOP=basic",
+      "QML_IMPORT_PATH=/home/kaushik/.config/quickshell:/run/current-system/sw/lib/qt-6/qml",
+      "quickshell", "-n", "-p", "/home/kaushik/.config/quickshell/lock.qml"
+    ]
+    onExited: {
+      if (ShellState.locked) ShellState.unlock();
     }
-  }
-
-  LazyLoader {
-    id: lockLoader
-    LockController {}
   }
 
   ScreenOverlays {}

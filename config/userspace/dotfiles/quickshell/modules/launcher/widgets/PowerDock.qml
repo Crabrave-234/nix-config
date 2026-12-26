@@ -26,7 +26,7 @@ Rectangle {
       armedAction = "";
       ShellState.closeLauncher();
       if (actionName === "logout") {
-        Hypr.exit();
+        Niri.exit();
       } else if (actionName === "reboot") {
         Power.reboot();
       } else if (actionName === "poweroff") {

@@ -22,7 +22,7 @@ const std::array<VerbDef, 9> kVerbs = {{
     {{":p", ":power"}, {"shutdown", "poweroff", "power off"}, "Power Off", "Shut down system", "power_settings_new", "red", "poweroff"},
     {{":s", ":suspend"}, {"suspend", "sleep"}, "Suspend", "Put system to sleep", "bedtime", "sapphire", "suspend"},
     {{":l", ":lock"}, {"lock", "screenlock", "lockscreen"}, "Lock", "Lock current session", "lock", "peach", "lock"},
-    {{":e", ":logout", ":exit"}, {"logout", "log out", "exit", "sign out"}, "Log Out", "Exit Hyprland", "logout", "maroon", "exit"},
+    {{":e", ":logout", ":exit"}, {"logout", "log out", "exit", "sign out"}, "Log Out", "Exit Niri", "logout", "maroon", "exit"},
     {{":m", ":mute"}, {"mute", "unmute", "audio mute"}, "Mute", "Mute or unmute default output", "volume_off", "mauve", "toggleMute"},
     {{":sink"}, {"switch audio", "audio sink", "sound output", "speaker", "headphones"}, "Switch Audio Output", "Switch current audio output", "media_output", "mauve", "cycleAudioSink"},
     {{":player"}, {"switch player", "media player", "music source"}, "Switch Current Media Player", "Switch media playback session", "music_note", "blue", "cycleMediaSource"},

@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Hyprland
 import qs.services
 import qs.components
 import "widgets"
@@ -13,13 +12,13 @@ Item {
 
   readonly property var workspaceMap: {
     if (!verticalRail.railActive) return ({});
-    void Hypr.windowStateTick;
-    var raw = Hyprland.workspaces?.values ?? [];
+    void Niri.windowStateTick;
+    var raw = Niri.workspaces ?? [];
     var map = ({});
     for (var i = 0; i < raw.length; i++) {
       var ws = raw[i];
-      if (ws && ws.id > 0 && (!ws.name || !ws.name.startsWith("special"))) {
-        map[ws.id] = ws;
+      if (ws && ws.idx > 0) {
+        map[ws.idx] = ws;
       }
     }
     return map;
@@ -33,7 +32,7 @@ Item {
       var idNum = parseInt(k, 10);
       if (!isNaN(idNum) && idNum > maxId) maxId = idNum;
     }
-    var focusedId = Hypr.focusedWorkspace ? Hypr.focusedWorkspace.id : 0;
+    var focusedId = Niri.focusedWorkspace ? Niri.focusedWorkspace.idx : 0;
     if (focusedId > maxId) maxId = focusedId;
     return maxId;
   }
@@ -62,18 +61,12 @@ Item {
           readonly property int wsId: index + 1
           readonly property var wsObj: verticalRail.workspaceMap[wsId] ?? null
           readonly property bool isFocused: Boolean(
-            (wsObj && wsObj.focused) || (Hypr.focusedWorkspace && Hypr.focusedWorkspace.id === wsId)
+            (wsObj && wsObj.is_focused) || (Niri.focusedWorkspace && Niri.focusedWorkspace.idx === wsId)
           )
           readonly property bool isOccupied: {
-            void Hypr.windowStateTick;
+            void Niri.windowStateTick;
             if (!wsObj) return false;
-            if (wsObj.toplevels && wsObj.toplevels.values !== undefined) {
-              return wsObj.toplevels.values.length > 0;
-            }
-            if (wsObj.lastIpcObject && wsObj.lastIpcObject.windows !== undefined) {
-              return wsObj.lastIpcObject.windows > 0;
-            }
-            return true;
+            return wsObj.active_window_id !== null && wsObj.active_window_id !== undefined;
           }
           width: 24
           height: 20
@@ -98,7 +91,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: Hypr.focusWorkspace(wsItem.wsObj ? wsItem.wsObj : wsItem.wsId)
+            onClicked: Niri.focusWorkspace(wsItem.wsId)
           }
         }
       }
@@ -118,13 +111,11 @@ Item {
 
     readonly property var activeWindowInfo: {
       if (!verticalRail.railActive) return { title: "Desktop", icon: "desktop_windows" };
-      void Hypr.windowStateTick;
-      var tl = Hyprland.activeToplevel;
+      void Niri.windowStateTick;
+      var tl = Niri.activeToplevel;
       if (!tl) return { title: "Desktop", icon: "desktop_windows" };
       var title = (tl.title || "").trim();
-      var appId = (tl.wayland && tl.wayland.appId)
-        ? tl.wayland.appId
-        : ((tl.lastIpcObject && tl.lastIpcObject.class) ? tl.lastIpcObject.class : "");
+      var appId = tl.app_id || "";
       var low = (appId + " " + title).toLowerCase();
       var icon = "web_asset";
       if (/kitty|alacritty|foot|wezterm|konsole/.test(low)) icon = "terminal";
