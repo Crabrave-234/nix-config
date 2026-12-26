@@ -4,6 +4,7 @@
 #include <QObject>
 #include <QVariantList>
 #include <QtQml/qqmlregistration.h>
+#include <string_view>
 
 class AppSearchBackend : public QObject {
     Q_OBJECT
@@ -19,5 +20,6 @@ public:
     Q_INVOKABLE QVariantList searchIndexedApps(const QString &query, const QVariantList &indexedApps, int maxResults = 20, const QString &categoryLabel = QString()) const;
 
     static QVariantList searchStatic(const QString &query, const QVariantList &indexedApps, int maxResults, const QString &categoryLabel);
+    static double fuzzyScoreView(std::string_view q, std::string_view target, bool allowScatter = true);
     static double fuzzyScoreStatic(const QString &q, const QString &target, bool allowScatter = true);
 };

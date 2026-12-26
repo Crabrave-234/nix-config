@@ -13,19 +13,11 @@ Singleton {
   readonly property int batteryPct: PowerBackend.batteryPct
 
   property bool caffeineActive: false
-  signal wokeFromSleep()
 
   property bool _initialized: false
   property bool _warned20: false
   property bool _warned10: false
   property real _lastAcEventMs: 0
-
-  Connections {
-    target: PowerBackend
-    function onWokeFromSleep() {
-      root.wokeFromSleep();
-    }
-  }
 
   Timer {
     interval: 2000

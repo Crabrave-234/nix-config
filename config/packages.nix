@@ -21,17 +21,26 @@ let
       mv $out/servicecore $out/lib/qt-6/qml/servicecore
     '';
   };
-  vcgt-apply = pkgs.stdenv.mkDerivation {
-    pname = "vcgt-apply";
+  hypr-corners = pkgs.stdenv.mkDerivation {
+    pname = "hypr-corners";
     version = "1.0";
-    src = ./userspace/dotfiles/niri/vcgt_apply.c;
-    dontUnpack = true;
+    src = ./userspace/dotfiles/niri/hypr-corners;
+    nativeBuildInputs = [ pkgs.pkg-config ];
+    buildInputs = [ pkgs.wayland ];
     buildPhase = ''
-      $CC -O2 -Wall -Wextra -Werror -o vcgt-apply $src -lm
+      $CC -Os -std=c11 -Wall -Wextra -Werror \
+        -flto -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables \
+        corners.c \
+        protocols/wlr-layer-shell-unstable-v1-protocol.c \
+        protocols/xdg-shell-protocol.c \
+        -Iprotocols \
+        $(pkg-config --cflags --libs wayland-client) -lm \
+        -Wl,--gc-sections -s \
+        -o hypr-corners
     '';
     installPhase = ''
       mkdir -p $out/bin
-      cp vcgt-apply $out/bin/
+      cp hypr-corners $out/bin/
     '';
   };
 in
@@ -81,13 +90,14 @@ in
 
     awww
     cliphist
+    hyprlock
     hyprshot
     kitty
     matugen
     quickshell
     m3shapes.packages.${pkgs.stdenv.hostPlatform.system}.default
     servicecore
-    vcgt-apply
+    hypr-corners
     xwayland-satellite
 
     wl-clipboard

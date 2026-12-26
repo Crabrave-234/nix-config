@@ -292,11 +292,11 @@ Rectangle {
                 y2: graphBox.height
                 GradientStop {
                   position: 0.0
-                  color: (graphBox.secondaryStrokeSvg.length > 0) ? sysCard.metricSecColor : "transparent"
+                  color: (graphBox.secondaryStrokeSvg.length > 0) ? Qt.rgba(sysCard.metricSecColor.r, sysCard.metricSecColor.g, sysCard.metricSecColor.b, 0.22) : "transparent"
                 }
                 GradientStop {
                   position: 1.0
-                  color: (graphBox.secondaryStrokeSvg.length > 0) ? sysCard.metricSecColor : "transparent"
+                  color: (graphBox.secondaryStrokeSvg.length > 0) ? Qt.rgba(sysCard.metricSecColor.r, sysCard.metricSecColor.g, sysCard.metricSecColor.b, 0.0) : "transparent"
                 }
               }
               PathSvg {
@@ -325,11 +325,11 @@ Rectangle {
                 y2: graphBox.height
                 GradientStop {
                   position: 0.0
-                  color: sysCard.metricColor
+                  color: Qt.rgba(sysCard.metricColor.r, sysCard.metricColor.g, sysCard.metricColor.b, 0.28)
                 }
                 GradientStop {
                   position: 1.0
-                  color: sysCard.metricColor
+                  color: Qt.rgba(sysCard.metricColor.r, sysCard.metricColor.g, sysCard.metricColor.b, 0.0)
                 }
               }
               PathSvg {

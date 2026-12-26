@@ -66,9 +66,6 @@ ShellRoot {
     function lock(): void {
       ShellState.lock();
     }
-    function unlock(): void {
-      ShellState.unlock();
-    }
     function applyWallpaper(path: string): void {
       Theme.applyWallpaper(path);
     }
@@ -89,30 +86,8 @@ ShellRoot {
   Connections {
     target: ShellState
     function onLauncherOpenChanged() {
-      if (ShellState.launcherOpen) {
-        launcherUnloadTimer.stop();
-        if (!launcher.active)
-          launcher.active = true;
-      } else if (launcher.active) {
-        launcherUnloadTimer.restart();
-      }
-    }
-    function onLockedChanged() {
-      if (ShellState.locked && !lockProc.running) {
-        lockProc.running = true;
-      }
-    }
-  }
-
-  Timer {
-    id: launcherUnloadTimer
-    interval: 450
-    repeat: false
-    onTriggered: {
-      if (!ShellState.launcherOpen) {
-        launcher.active = false;
-        if (typeof gc === "function")
-          gc();
+      if (ShellState.launcherOpen && !launcher.active) {
+        launcher.active = true;
       }
     }
   }
@@ -120,20 +95,6 @@ ShellRoot {
   LazyLoader {
     id: launcher
     LauncherWindow {}
-  }
-
-  Process {
-    id: lockProc
-    command: [
-      "env",
-      "QSG_RHI_BACKEND=vulkan",
-      "QSG_RENDER_LOOP=basic",
-      "QML_IMPORT_PATH=/home/kaushik/.config/quickshell:/run/current-system/sw/lib/qt-6/qml",
-      "quickshell", "-n", "-p", "/home/kaushik/.config/quickshell/lock.qml"
-    ]
-    onExited: {
-      if (ShellState.locked) ShellState.unlock();
-    }
   }
 
   ScreenOverlays {}

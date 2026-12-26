@@ -45,7 +45,6 @@ signals:
     void powerStateChanged();
     void brightnessPctChanged();
     void backlightChanged();
-    void wokeFromSleep();
     void sleepInhibitedChanged();
 
 private slots:
@@ -73,4 +72,6 @@ private:
     QSocketNotifier *m_udevNotifier = nullptr;
     QTimer m_pollTimer;
     QDBusUnixFileDescriptor m_inhibitFd;
+    bool m_inhibitPending = false;
+    bool m_inhibitTarget = false;
 };

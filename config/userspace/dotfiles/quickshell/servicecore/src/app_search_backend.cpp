@@ -4,8 +4,13 @@
 #include <QRegularExpression>
 #include <QVariantMap>
 #include <algorithm>
+#include <string>
 
 namespace {
+
+bool isWordSep(char c) {
+    return c == ' ' || c == '-' || c == '_' || c == '.' || c == '/' || c == '(' || c == ')';
+}
 
 QString extractExecBasename(const QString &execText) {
     if (execText.isEmpty()) return {};
@@ -61,57 +66,78 @@ double scoreTokenAgainstApp(const QString &tok, const QVariantMap &item) {
 
 } // namespace
 
-double AppSearchBackend::fuzzyScoreStatic(const QString &q, const QString &target, bool allowScatter) {
-    if (q.isEmpty() || target.isEmpty()) return 0.0;
+double AppSearchBackend::fuzzyScoreView(std::string_view q, std::string_view target, bool allowScatter) {
+    if (q.empty() || target.empty()) return 0.0;
     if (target == q) return 10000.0;
-    if (target.startsWith(q)) return 5000.0 + (1000.0 / std::max<qsizetype>(1, target.size()));
+    if (target.rfind(q, 0) == 0) {
+        return 5000.0 + (1000.0 / std::max<size_t>(1, target.size()));
+    }
 
-    static const QRegularExpression sepRe(QStringLiteral("[\\s\\-_./()]+"));
-    const QStringList words = target.split(sepRe, Qt::SkipEmptyParts);
-    for (int i = 0; i < words.size(); ++i) {
-        if (words[i].startsWith(q)) return 3000.0 + (500.0 / static_cast<double>(i + 1));
+    std::string acronym;
+    size_t wordIdx = 0;
+    size_t pos = 0;
+    while (pos < target.size()) {
+        while (pos < target.size() && isWordSep(target[pos])) ++pos;
+        if (pos >= target.size()) break;
+        const size_t start = pos;
+        while (pos < target.size() && !isWordSep(target[pos])) ++pos;
+        const std::string_view word = target.substr(start, pos - start);
+        if (word.rfind(q, 0) == 0) {
+            return 3000.0 + (500.0 / static_cast<double>(wordIdx + 1));
+        }
+        acronym.push_back(word[0]);
+        ++wordIdx;
     }
 
     if (q.size() >= 2) {
-        QString acronym;
-        acronym.reserve(words.size());
-        for (const QString &w : words) {
-            if (!w.isEmpty()) acronym.append(w[0]);
-        }
-        if (acronym.startsWith(q)) return 2500.0;
-        if (acronym.contains(q)) return 2000.0;
+        if (acronym.rfind(q, 0) == 0) return 2500.0;
+        if (acronym.find(q) != std::string::npos) return 2000.0;
     }
 
-    const qsizetype subIdx = target.indexOf(q);
-    if (subIdx >= 0) return std::max(450.0, 1500.0 - static_cast<double>(subIdx * 8));
+    const size_t subIdx = target.find(q);
+    if (subIdx != std::string::npos) {
+        return std::max(450.0, 1500.0 - static_cast<double>(subIdx * 8));
+    }
+
     if (!allowScatter || q.size() < 2) return 0.0;
 
-    qsizetype qIdx = 0;
+    size_t qIdx = 0;
     double score = 0.0;
     int consecutive = 0;
-    qsizetype firstIdx = -1;
-    qsizetype prevIdx = -1;
-    for (qsizetype j = 0; j < target.size() && qIdx < q.size(); ++j) {
+    int firstIdx = -1;
+    int prevIdx = -1;
+    for (size_t j = 0; j < target.size() && qIdx < q.size(); ++j) {
         if (target[j] == q[qIdx]) {
-            if (firstIdx < 0) firstIdx = j;
-            const qsizetype gap = (prevIdx < 0) ? 0 : (j - prevIdx - 1);
+            if (firstIdx == -1) firstIdx = static_cast<int>(j);
+            const int gap = (prevIdx == -1) ? 0 : (static_cast<int>(j) - prevIdx - 1);
             if (gap > 4) return 0.0;
-            if (prevIdx >= 0 && gap == 0) {
+            if (prevIdx != -1 && gap == 0) {
                 ++consecutive;
                 score += 65.0 + (consecutive * 35.0);
             } else {
                 consecutive = 0;
-                score += std::max(5.0, 40.0 - static_cast<double>(gap * 12));
+                score += std::max(5.0, 40.0 - (gap * 12.0));
             }
-            prevIdx = j;
+            prevIdx = static_cast<int>(j);
             ++qIdx;
         }
     }
     if (qIdx != q.size()) return 0.0;
 
-    const qsizetype span = prevIdx - firstIdx + 1;
-    if (span > q.size() * 2 + 3) return 0.0;
+    const int span = prevIdx - firstIdx + 1;
+    if (span > static_cast<int>(q.size() * 2 + 3)) return 0.0;
     return std::min(420.0, std::max(0.0, score - static_cast<double>(target.size() / 2)));
+}
+
+double AppSearchBackend::fuzzyScoreStatic(const QString &q, const QString &target, bool allowScatter) {
+    if (q.isEmpty() || target.isEmpty()) return 0.0;
+    const QByteArray qb = q.toUtf8();
+    const QByteArray tb = target.toUtf8();
+    return fuzzyScoreView(
+        std::string_view(qb.constData(), static_cast<size_t>(qb.size())),
+        std::string_view(tb.constData(), static_cast<size_t>(tb.size())),
+        allowScatter
+    );
 }
 
 double AppSearchBackend::calculateFuzzyScore(const QString &q, const QString &target, bool allowScatter) const {
@@ -187,13 +213,14 @@ QVariantList AppSearchBackend::searchStatic(const QString &query, const QVariant
     const double minThreshold = (q.size() == 1) ? 40.0 : 60.0;
 
     struct Scored {
-        QVariantMap item;
+        qsizetype idx;
         QString name;
         double score;
     };
     std::vector<Scored> scored;
-    for (const QVariant &v : indexedApps) {
-        const QVariantMap item = v.toMap();
+    scored.reserve(static_cast<size_t>(indexedApps.size()));
+    for (qsizetype i = 0; i < indexedApps.size(); ++i) {
+        const QVariantMap item = indexedApps.at(i).toMap();
         double baseScore = 0.0;
         if (tokens.size() == 1) {
             baseScore = scoreTokenAgainstApp(tokens[0], item);
@@ -220,7 +247,7 @@ QVariantList AppSearchBackend::searchStatic(const QString &query, const QVariant
             else if (inOrder) baseScore += 450.0;
         }
         if (baseScore > minThreshold) {
-            scored.push_back({item, item.value(QStringLiteral("name")).toString(), baseScore});
+            scored.push_back({i, item.value(QStringLiteral("name")).toString(), baseScore});
         }
     }
 
@@ -233,7 +260,7 @@ QVariantList AppSearchBackend::searchStatic(const QString &query, const QVariant
     const size_t count = std::min<size_t>(scored.size(), static_cast<size_t>(limit));
     results.reserve(static_cast<qsizetype>(count));
     for (size_t i = 0; i < count; ++i) {
-        results.append(makeAppResult(scored[i].item, categoryLabel));
+        results.append(makeAppResult(indexedApps.at(scored[i].idx).toMap(), categoryLabel));
     }
     return results;
 }

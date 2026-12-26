@@ -19,7 +19,6 @@ class NiriIpcBackend : public QObject {
     Q_PROPERTY(QVariantMap focusedWorkspace READ focusedWorkspace NOTIFY stateChanged)
     Q_PROPERTY(QString focusedOutputName READ focusedOutputName NOTIFY stateChanged)
     Q_PROPERTY(QVariantMap activeToplevel READ activeToplevel NOTIFY stateChanged)
-    Q_PROPERTY(QVariantMap focusedWindowLayout READ focusedWindowLayout NOTIFY stateChanged)
 
 public:
     explicit NiriIpcBackend(QObject *parent = nullptr);
@@ -29,13 +28,11 @@ public:
     QVariantMap focusedWorkspace() const { return m_focusedWorkspace; }
     QString focusedOutputName() const { return m_focusedOutputName; }
     QVariantMap activeToplevel() const { return m_activeToplevel; }
-    QVariantMap focusedWindowLayout() const { return m_focusedWindowLayout; }
 
     Q_INVOKABLE void startEventStream();
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void focusWorkspace(int idx) const;
     Q_INVOKABLE void quit() const;
-    Q_INVOKABLE int queryCapsLockState() const;
 
 signals:
     void stateChanged();
@@ -48,6 +45,7 @@ private:
     void sendAction(const QByteArray &requestLine) const;
 
     QLocalSocket m_eventSocket;
+    mutable QLocalSocket m_cmdSocket;
     QByteArray m_eventBuffer;
     QTimer m_debounceTimer;
     QTimer m_reconnectTimer;
@@ -58,5 +56,4 @@ private:
     QVariantMap m_focusedWorkspace;
     QString m_focusedOutputName;
     QVariantMap m_activeToplevel;
-    QVariantMap m_focusedWindowLayout;
 };

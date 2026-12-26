@@ -79,7 +79,7 @@ Item {
 
     currentSearchState = LauncherRouter.routeQuery(engine.query, {
       indexedApps: Apps.indexedApps,
-      defaultApps: ShellState.launcherOpen ? Apps.ensureDefaultApps() : [],
+      defaultApps: Apps.defaultApps,
       clipboardItems: clipboardItems,
       clipboardLoaded: _cliphistLoadedThisSession,
       fileSearchItems: fileSearchItems,
@@ -142,7 +142,9 @@ Item {
     LauncherSearchBackend.clearClipboard();
     query = "";
     clearFileSearch();
-    if (_isDefaultHomeState && currentSearchState && currentSearchState.results && currentSearchState.results.length > 0) {
+    var defApps = Apps.ensureDefaultApps();
+    if (_isDefaultHomeState && currentSearchState && currentSearchState.results
+        && defApps.length > 0 && currentSearchState.results.length === defApps.length) {
       engine.resetSelection();
     } else {
       updateSearchResults(false);
@@ -154,14 +156,6 @@ Item {
     clearFileSearch();
     LauncherSearchBackend.clearClipboard();
     query = "";
-    _isDefaultHomeState = false;
-    currentSearchState = ({
-      icon: "search",
-      iconColorKey: "blue",
-      badge: "APPS",
-      results: []
-    });
-    Apps.releaseDefaultApps();
   }
 
   function copyText(text, label) {
@@ -246,7 +240,7 @@ Item {
     target: Apps
     function onDefaultAppsChanged() {
       engine._isDefaultHomeState = false;
-      if (ShellState.launcherOpen && !engine.query.trim()) engine.updateSearchResults(false);
+      if (!engine.query.trim()) engine.updateSearchResults(false);
     }
   }
 }

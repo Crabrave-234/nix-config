@@ -21,42 +21,43 @@ Singleton {
     return root.defaultApps;
   }
 
-  function releaseDefaultApps() {
-    if (root.defaultApps.length > 0) {
-      root.defaultApps = [];
-    }
-  }
-
   function rebuild() {
     root._hasIndexed = true;
     var raw = DesktopEntries.applications?.values ?? [];
     var indexed = AppSearch.indexApplications(raw, Quickshell.iconPath, Theme.homeDir);
-    root.indexedApps = indexed;
-    root.defaultApps = ShellState.launcherOpen
+    if (indexed.length > 0 || root.indexedApps.length > 0) {
+      root.indexedApps = indexed;
+    }
+    var nextDefault = indexed.length > 0
       ? AppSearch.buildDefaultApps(indexed, "APPLICATIONS")
       : [];
+    if (nextDefault.length > 0 || root.defaultApps.length > 0) {
+      root.defaultApps = nextDefault;
+    }
   }
 
-  Connections {
-    target: ShellState
-    function onLauncherOpenChanged() {
-      if (ShellState.launcherOpen && !root._hasIndexed) {
-        root.rebuild();
-      }
-    }
+  Timer {
+    id: rebuildTimer
+    interval: 40
+    repeat: false
+    onTriggered: root.rebuild()
+  }
+
+  Component.onCompleted: {
+    rebuildTimer.restart();
   }
 
   Connections {
     target: DesktopEntries
     function onApplicationsChanged() {
-      if (root._hasIndexed) root.rebuild();
+      rebuildTimer.restart();
     }
   }
 
   Connections {
     target: DesktopEntries.applications ?? null
     function onValuesChanged() {
-      if (root._hasIndexed) root.rebuild();
+      rebuildTimer.restart();
     }
   }
 }

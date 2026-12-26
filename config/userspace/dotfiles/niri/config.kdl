@@ -1,4 +1,4 @@
-// Niri configuration (ported from Hyprland setup)
+// Niri configuration
 
 output "eDP-1" {
     mode "1920x1080@144"
@@ -59,8 +59,8 @@ spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 spawn-at-startup "awww-daemon"
 spawn-at-startup "jamesdsp" "-t"
-spawn-at-startup "sh" "-c" "MALLOC_CONF='narenas:2,background_thread:true,dirty_decay_ms:250,muzzy_decay_ms:250' QSG_RHI_BACKEND=vulkan QML_IMPORT_PATH='/home/kaushik/.config/quickshell:/run/current-system/sw/lib/qt-6/qml' quickshell -n -d"
-spawn-at-startup "vcgt-apply" "/home/kaushik/.config/niri/Victus_01.icm" "--contrast" "1.11"
+spawn-at-startup "sh" "-c" "MALLOC_CONF='narenas:2,background_thread:true,dirty_decay_ms:250,muzzy_decay_ms:250' VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json MESA_VK_DEVICE_SELECT=1002:1638! QSG_RHI_BACKEND=vulkan QML_IMPORT_PATH='/home/kaushik/.config/quickshell:/run/current-system/sw/lib/qt-6/qml' quickshell -n -d"
+spawn-at-startup "hypr-corners" "/home/kaushik/.config/niri/Victus_01.icm" "--contrast" "1.1" "--gamma" "0.95"
 spawn-at-startup "chromium"
 
 window-rule {
@@ -87,6 +87,12 @@ layer-rule {
     }
 }
 
+recent-windows {
+    highlight {
+        corner-radius 12
+    }
+}
+
 binds {
     // Apps
     Mod+Q { spawn "sh" "-c" "~/.config/kitty/spawn_kitty.sh"; }
@@ -99,8 +105,8 @@ binds {
     Mod+W { spawn "quickshell" "ipc" "call" "shell" "nextWallpaper"; }
     Mod+Alt+A { spawn "quickshell" "ipc" "call" "shell" "cycleAudioSink"; }
     Mod+Alt+V { spawn "quickshell" "ipc" "call" "shell" "cycleMediaSource"; }
-    Mod+L { spawn "quickshell" "ipc" "call" "shell" "lock"; }
-    Mod+Print { spawn "sh" "-c" "hyprshot -m region -m active -o ~/Pictures -s"; }
+    Mod+L { spawn "hyprlock"; }
+    Mod+Print { spawn "hyprshot" "-m" "region" "-m" "active" "-o" "/home/kaushik/Pictures" "-s"; }
     Mod+Alt+Print { spawn "hyprshot" "-m" "region"; }
 
     // Window management

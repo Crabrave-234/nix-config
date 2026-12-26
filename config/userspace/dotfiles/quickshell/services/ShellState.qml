@@ -8,7 +8,6 @@ Singleton {
   id: root
 
   property bool launcherOpen: false
-  property bool locked: false
 
   function openLauncher() {
     launcherOpen = true;
@@ -26,11 +25,7 @@ Singleton {
 
   function lock() {
     launcherOpen = false;
-    locked = true;
-  }
-
-  function unlock() {
-    locked = false;
+    Quickshell.execDetached(["hyprlock"]);
   }
 
   readonly property alias stopwatch: stopwatchObj

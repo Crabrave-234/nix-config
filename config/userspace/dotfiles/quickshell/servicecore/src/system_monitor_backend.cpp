@@ -2,6 +2,7 @@
 
 #include <QDateTime>
 #include <QMetaObject>
+#include <QPointer>
 #include <QThread>
 #include <algorithm>
 #include <cmath>
@@ -14,11 +15,47 @@ SystemMonitorBackend::SystemMonitorBackend(QObject *parent) : QObject(parent) {
     m_timer.setInterval(1000);
     connect(&m_timer, &QTimer::timeout, this, &SystemMonitorBackend::refreshNow);
 
-    m_statFd = openReadOnly("/proc/stat");
-    m_memFd = openReadOnly("/proc/meminfo");
-    m_cpuinfoFd = openReadOnly("/proc/cpuinfo");
-    m_routeFd = openReadOnly("/proc/net/route");
-    m_netDevFd = openReadOnly("/proc/net/dev");
+    m_cpuHistList.fill(0.0, kMaxSamples);
+    m_gpuHistList.fill(0.0, kMaxSamples);
+    m_memHistList.fill(0.0, kMaxSamples);
+    m_netDlHistList.fill(0.0, kMaxSamples);
+    m_netUlHistList.fill(0.0, kMaxSamples);
+}
+
+void SystemMonitorBackend::openFds() {
+    if (!m_statFd) m_statFd = openReadOnly("/proc/stat");
+    if (!m_memFd) m_memFd = openReadOnly("/proc/meminfo");
+    if (!m_cpuinfoFd) m_cpuinfoFd = openReadOnly("/proc/cpuinfo");
+    if (!m_routeFd) m_routeFd = openReadOnly("/proc/net/route");
+    if (!m_netDevFd) m_netDevFd = openReadOnly("/proc/net/dev");
+    if (!m_cpuTempPath.empty() && !m_cpuTempFd) m_cpuTempFd = openReadOnly(m_cpuTempPath);
+    if (!m_cpuPowerPath.empty() && !m_cpuPowerFd) m_cpuPowerFd = openReadOnly(m_cpuPowerPath);
+    if (!m_gpuTempPath.empty() && !m_gpuTempFd) m_gpuTempFd = openReadOnly(m_gpuTempPath);
+    if (!m_gpuBusyPath.empty() && !m_gpuBusyFd) m_gpuBusyFd = openReadOnly(m_gpuBusyPath);
+    if (!m_gpuRtPath.empty() && !m_gpuRuntimeFd) m_gpuRuntimeFd = openReadOnly(m_gpuRtPath);
+    if (!m_batPath.empty() && !m_batUeventFd) m_batUeventFd = openReadOnly(m_batPath);
+    if (m_cpuinfoBuf.empty()) m_cpuinfoBuf.resize(32768);
+    m_routeRefreshCounter = 0;
+}
+
+void SystemMonitorBackend::closeFds() {
+    m_statFd.reset();
+    m_memFd.reset();
+    m_cpuinfoFd.reset();
+    m_routeFd.reset();
+    m_netDevFd.reset();
+    m_cpuTempFd.reset();
+    m_cpuPowerFd.reset();
+    m_gpuTempFd.reset();
+    m_gpuBusyFd.reset();
+    m_gpuRuntimeFd.reset();
+    m_batUeventFd.reset();
+    m_cpuinfoBuf.clear();
+    m_cpuinfoBuf.shrink_to_fit();
+    m_hasPrevCpu = false;
+    m_prevRxBytes = -1.0;
+    m_prevTxBytes = -1.0;
+    m_prevNetTimeMs = 0;
 }
 
 void SystemMonitorBackend::setActive(bool active) {
@@ -27,18 +64,23 @@ void SystemMonitorBackend::setActive(bool active) {
     emit activeChanged();
 
     if (m_active) {
+        openFds();
         if (!m_discovered) {
             discoverPaths();
+        } else {
+            refreshNow();
         }
         m_timer.start();
     } else {
         m_timer.stop();
+        closeFds();
     }
 }
 
 void SystemMonitorBackend::discoverPaths() {
     m_discovered = true;
-    QThread *worker = QThread::create([this]() {
+    QPointer<SystemMonitorBackend> self(this);
+    QThread *worker = QThread::create([self]() {
         std::string cpuTempPath, cpuPowerPath, gpuTempPath, gpuBusyPath, gpuRtPath, batPath;
         std::error_code ec;
 
@@ -81,14 +123,19 @@ void SystemMonitorBackend::discoverPaths() {
             }
         }
 
-        QMetaObject::invokeMethod(this, [this, cpuTempPath, cpuPowerPath, gpuTempPath, gpuBusyPath, gpuRtPath, batPath]() {
-            if (!cpuTempPath.empty()) m_cpuTempFd = openReadOnly(cpuTempPath);
-            if (!cpuPowerPath.empty()) m_cpuPowerFd = openReadOnly(cpuPowerPath);
-            if (!gpuTempPath.empty()) m_gpuTempFd = openReadOnly(gpuTempPath);
-            if (!gpuBusyPath.empty()) m_gpuBusyFd = openReadOnly(gpuBusyPath);
-            if (!gpuRtPath.empty()) m_gpuRuntimeFd = openReadOnly(gpuRtPath);
-            if (!batPath.empty()) m_batUeventFd = openReadOnly(batPath);
-            if (m_active) refreshNow();
+        if (!self) return;
+        QMetaObject::invokeMethod(self.data(), [self, cpuTempPath, cpuPowerPath, gpuTempPath, gpuBusyPath, gpuRtPath, batPath]() {
+            if (!self) return;
+            self->m_cpuTempPath = cpuTempPath;
+            self->m_cpuPowerPath = cpuPowerPath;
+            self->m_gpuTempPath = gpuTempPath;
+            self->m_gpuBusyPath = gpuBusyPath;
+            self->m_gpuRtPath = gpuRtPath;
+            self->m_batPath = batPath;
+            if (self->m_active) {
+                self->openFds();
+                self->refreshNow();
+            }
         }, Qt::QueuedConnection);
     });
     connect(worker, &QThread::finished, worker, &QObject::deleteLater);
@@ -115,26 +162,29 @@ void SystemMonitorBackend::sampleCpu() {
     if (line.rfind("cpu ", 0) != 0) return;
 
     size_t pos = 3;
-    double total = 0.0;
-    double idleAll = 0.0;
-    for (int col = 1; col <= 7; ++col) {
+    uint64_t total = 0;
+    uint64_t idleAll = 0;
+    for (int col = 1; col <= 8; ++col) {
         while (pos < line.size() && line[pos] == ' ') ++pos;
         const size_t start = pos;
         while (pos < line.size() && line[pos] >= '0' && line[pos] <= '9') ++pos;
+        if (pos == start) break;
         int64_t val = 0;
-        if (!parseInt64(line.substr(start, pos - start), val)) break;
-        total += static_cast<double>(val);
-        if (col == 4 || col == 5) idleAll += static_cast<double>(val);
+        if (!parseInt64(line.substr(start, pos - start), val) || val < 0) break;
+        total += static_cast<uint64_t>(val);
+        if (col == 4 || col == 5) idleAll += static_cast<uint64_t>(val);
     }
 
-    if (m_prevCpuTotal >= 0.0 && total > m_prevCpuTotal) {
-        const double dTotal = total - m_prevCpuTotal;
-        const double dIdle = idleAll - m_prevCpuIdle;
-        m_cpuPct = std::clamp(static_cast<int>(std::llround(((dTotal - dIdle) / dTotal) * 100.0)), 0, 100);
-        pushSample(m_cpuHist, m_cpuPct / 100.0);
+    if (m_hasPrevCpu && total > m_prevCpuTotal) {
+        const uint64_t dTotal = total - m_prevCpuTotal;
+        const uint64_t dIdle = (idleAll >= m_prevCpuIdle) ? (idleAll - m_prevCpuIdle) : 0;
+        const double pct = (static_cast<double>(dTotal - std::min(dIdle, dTotal)) / static_cast<double>(dTotal)) * 100.0;
+        m_cpuPct = std::clamp(static_cast<int>(std::llround(pct)), 0, 100);
+        pushSample(m_cpuHist, m_cpuHistList, m_cpuPct / 100.0);
     }
     m_prevCpuTotal = total;
     m_prevCpuIdle = idleAll;
+    m_hasPrevCpu = true;
 }
 
 void SystemMonitorBackend::sampleMemory() {
@@ -173,14 +223,13 @@ void SystemMonitorBackend::sampleMemory() {
         m_memUsedGb = QString::number(usedKb / (1024.0 * 1024.0), 'f', 1);
         m_memAvailGb = QString::number(availKb / (1024.0 * 1024.0), 'f', 1);
         m_memTotalGb = QString::number(totKb / (1024.0 * 1024.0), 'f', 0);
-        pushSample(m_memHist, m_memPct / 100.0);
+        pushSample(m_memHist, m_memHistList, m_memPct / 100.0);
     }
 }
 
 void SystemMonitorBackend::sampleCpuClock() {
-    if (!m_cpuinfoFd) return;
-    std::string buf(32768, '\0');
-    const std::string_view sv = readFd(m_cpuinfoFd.get(), buf);
+    if (!m_cpuinfoFd || m_cpuinfoBuf.empty()) return;
+    const std::string_view sv = readFd(m_cpuinfoFd.get(), m_cpuinfoBuf);
     double sum = 0.0;
     int count = 0;
     size_t pos = 0;
@@ -207,7 +256,7 @@ void SystemMonitorBackend::sampleCpuClock() {
 }
 
 void SystemMonitorBackend::sampleNetwork() {
-    if (m_routeFd) {
+    if (m_routeFd && m_routeRefreshCounter == 0) {
         char rbuf[4096];
         const std::string_view rsv = readFd(m_routeFd.get(), rbuf);
         size_t pos = rsv.find('\n');
@@ -224,7 +273,13 @@ void SystemMonitorBackend::sampleNetwork() {
                         ? line.substr(dStart)
                         : line.substr(dStart, dEnd - dStart);
                     if (dest == "00000000") {
-                        m_defaultIface = std::string(line.substr(0, t1));
+                        const std::string_view newIface = line.substr(0, t1);
+                        if (newIface != m_defaultIface) {
+                            m_defaultIface.assign(newIface.data(), newIface.size());
+                            m_prevRxBytes = -1.0;
+                            m_prevTxBytes = -1.0;
+                            m_prevNetTimeMs = 0;
+                        }
                         break;
                     }
                 }
@@ -233,6 +288,7 @@ void SystemMonitorBackend::sampleNetwork() {
             pos = nl + 1;
         }
     }
+    m_routeRefreshCounter = (m_routeRefreshCounter + 1) % 5;
 
     if (!m_netDevFd) return;
     char buf[8192];
@@ -271,8 +327,8 @@ void SystemMonitorBackend::sampleNetwork() {
                         m_netDlText = formatRate(dlMb, false);
                         m_netUlText = formatRate(ulMb, false);
                         const double peakScale = std::max({5.0, dlMb * 1.2, ulMb * 1.2});
-                        pushSample(m_netDlHist, std::min(1.0, dlMb / peakScale));
-                        pushSample(m_netUlHist, std::min(1.0, ulMb / peakScale));
+                        pushSample(m_netDlHist, m_netDlHistList, std::min(1.0, dlMb / peakScale));
+                        pushSample(m_netUlHist, m_netUlHistList, std::min(1.0, ulMb / peakScale));
                     }
                     m_prevRxBytes = rx;
                     m_prevTxBytes = tx;
@@ -308,7 +364,7 @@ void SystemMonitorBackend::sampleThermalsAndGpu() {
         }
         if (active && parseInt64(readFd(m_gpuBusyFd.get(), buf), val)) {
             m_gpuPct = std::clamp(static_cast<int>(val), 0, 100);
-            pushSample(m_gpuHist, m_gpuPct / 100.0);
+            pushSample(m_gpuHist, m_gpuHistList, m_gpuPct / 100.0);
         }
     }
 }
@@ -320,42 +376,55 @@ void SystemMonitorBackend::sampleBattery() {
     const std::string_view st = findUeventValue(sv, "POWER_SUPPLY_STATUS");
 
     int64_t curI = 0, volI = 0, cnowI = 0, cfullI = 0;
-    parseInt64(findUeventValue(sv, "POWER_SUPPLY_CURRENT_NOW"), curI);
-    parseInt64(findUeventValue(sv, "POWER_SUPPLY_VOLTAGE_NOW"), volI);
-    parseInt64(findUeventValue(sv, "POWER_SUPPLY_CHARGE_NOW"), cnowI);
-    parseInt64(findUeventValue(sv, "POWER_SUPPLY_CHARGE_FULL"), cfullI);
+    int64_t powI = 0, enowI = 0, efullI = 0;
+    const bool hasCur = parseInt64(findUeventValue(sv, "POWER_SUPPLY_CURRENT_NOW"), curI);
+    const bool hasVol = parseInt64(findUeventValue(sv, "POWER_SUPPLY_VOLTAGE_NOW"), volI);
+    const bool hasCnow = parseInt64(findUeventValue(sv, "POWER_SUPPLY_CHARGE_NOW"), cnowI);
+    const bool hasCfull = parseInt64(findUeventValue(sv, "POWER_SUPPLY_CHARGE_FULL"), cfullI);
+    const bool hasPow = parseInt64(findUeventValue(sv, "POWER_SUPPLY_POWER_NOW"), powI);
+    const bool hasEnow = parseInt64(findUeventValue(sv, "POWER_SUPPLY_ENERGY_NOW"), enowI);
+    const bool hasEfull = parseInt64(findUeventValue(sv, "POWER_SUPPLY_ENERGY_FULL"), efullI);
 
-    const double cur = static_cast<double>(curI);
-    const double vol = static_cast<double>(volI);
-    const double cnow = static_cast<double>(cnowI);
-    const double cfull = static_cast<double>(cfullI);
-    const double watts = (cur * vol) / 1e12;
+    double watts = 0.0;
+    double rate = 0.0;
+    double levelNow = 0.0;
+    double levelFull = 0.0;
+
+    if (hasPow && powI > 0) {
+        watts = static_cast<double>(powI) / 1e6;
+    } else if (hasCur && hasVol) {
+        watts = (static_cast<double>(curI) * static_cast<double>(volI)) / 1e12;
+    }
+
+    if (hasEnow && hasPow && powI > 0) {
+        rate = static_cast<double>(powI);
+        levelNow = static_cast<double>(enowI);
+        levelFull = hasEfull ? static_cast<double>(efullI) : 0.0;
+    } else if (hasCnow && hasCur && curI > 0) {
+        rate = static_cast<double>(curI);
+        levelNow = static_cast<double>(cnowI);
+        levelFull = hasCfull ? static_cast<double>(cfullI) : 0.0;
+    }
 
     if (st == "Discharging" && watts > 0.1) {
         m_batPowerText = QStringLiteral("-") + QString::number(watts, 'f', 1) + QStringLiteral("W");
-        m_batEtaText = (cur > 0.0 && cnow > 0.0) ? formatEta(cnow / cur) : QString();
+        m_batEtaText = (rate > 0.0 && levelNow > 0.0) ? formatEta(levelNow / rate) : QString();
     } else if (st == "Charging") {
         m_batPowerText = (watts > 0.1)
             ? QStringLiteral("+") + QString::number(watts, 'f', 1) + QStringLiteral("W")
             : QStringLiteral("AC");
-        m_batEtaText = (cur > 0.0 && cfull > cnow) ? formatEta((cfull - cnow) / cur) : QStringLiteral("Charging");
+        m_batEtaText = (rate > 0.0 && levelFull > levelNow) ? formatEta((levelFull - levelNow) / rate) : QStringLiteral("Charging");
     } else {
         m_batPowerText = QStringLiteral("AC");
         m_batEtaText = (st == "Full") ? QStringLiteral("Full") : QStringLiteral("Plugged");
     }
 }
 
-void SystemMonitorBackend::pushSample(std::array<double, kMaxSamples> &ring, double val) {
+void SystemMonitorBackend::pushSample(std::array<double, kMaxSamples> &ring, QList<double> &list, double val) {
     const double clamped = std::clamp(val, 0.0, 1.0);
     std::move(ring.begin() + 1, ring.end(), ring.begin());
     ring.back() = clamped;
-}
-
-QVariantList SystemMonitorBackend::toVariantList(const std::array<double, kMaxSamples> &ring) {
-    QVariantList out;
-    out.reserve(kMaxSamples);
-    for (double v : ring) out.append(v);
-    return out;
+    std::copy(ring.begin(), ring.end(), list.begin());
 }
 
 QString SystemMonitorBackend::formatRate(double mbPerSec, bool compact) {
@@ -370,7 +439,8 @@ QString SystemMonitorBackend::formatCompactRate(double mbPerSec) const {
 }
 
 QString SystemMonitorBackend::formatEta(double hours) {
-    const int h = static_cast<int>(std::floor(hours));
-    const int m = static_cast<int>(std::llround((hours - h) * 60.0));
+    const long long totalMin = std::max<long long>(0, std::llround(hours * 60.0));
+    const long long h = totalMin / 60;
+    const long long m = totalMin % 60;
     return QString::number(h) + QStringLiteral("h ") + QString::number(m) + QStringLiteral("m");
 }

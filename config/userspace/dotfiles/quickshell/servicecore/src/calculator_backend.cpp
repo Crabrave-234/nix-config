@@ -3,7 +3,6 @@
 #include <QRegularExpression>
 #include <QVariantMap>
 #include <cmath>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -16,7 +15,7 @@ struct Token {
     std::string text;
 };
 
-double applyMathFn(std::string_view fn, double arg) {
+double applyMathFn(std::string_view fn, double arg, bool &ok) {
     if (fn == "sqrt") return std::sqrt(arg);
     if (fn == "cbrt") return std::cbrt(arg);
     if (fn == "sin") return std::sin(arg);
@@ -31,7 +30,8 @@ double applyMathFn(std::string_view fn, double arg) {
     if (fn == "round") return std::round(arg);
     if (fn == "floor") return std::floor(arg);
     if (fn == "ceil") return std::ceil(arg);
-    throw std::runtime_error("Unknown function");
+    ok = false;
+    return 0.0;
 }
 
 bool isMathFn(std::string_view id) {
@@ -52,7 +52,7 @@ public:
 
     double parseExpr() {
         double val = parseTerm();
-        while (m_pos < m_tokens.size() && (m_tokens[m_pos].text == "+" || m_tokens[m_pos].text == "-")) {
+        while (m_ok && m_pos < m_tokens.size() && (m_tokens[m_pos].text == "+" || m_tokens[m_pos].text == "-")) {
             const bool add = (m_tokens[m_pos++].text == "+");
             const double rhs = parseTerm();
             val = add ? (val + rhs) : (val - rhs);
@@ -60,12 +60,13 @@ public:
         return val;
     }
 
+    bool ok() const noexcept { return m_ok; }
     bool atEnd() const noexcept { return m_pos == m_tokens.size(); }
 
 private:
     double parseTerm() {
         double val = parsePower();
-        while (m_pos < m_tokens.size() && (m_tokens[m_pos].text == "*" || m_tokens[m_pos].text == "/")) {
+        while (m_ok && m_pos < m_tokens.size() && (m_tokens[m_pos].text == "*" || m_tokens[m_pos].text == "/")) {
             const bool mul = (m_tokens[m_pos++].text == "*");
             const double rhs = parsePower();
             val = mul ? (val * rhs) : (val / rhs);
@@ -75,7 +76,7 @@ private:
 
     double parsePower() {
         const double base = parseFactor();
-        if (m_pos < m_tokens.size() && m_tokens[m_pos].text == "**") {
+        if (m_ok && m_pos < m_tokens.size() && m_tokens[m_pos].text == "**") {
             ++m_pos;
             return std::pow(base, parsePower());
         }
@@ -83,27 +84,41 @@ private:
     }
 
     double parseFactor() {
-        if (m_pos >= m_tokens.size()) throw std::runtime_error("Unexpected end");
+        if (!m_ok || m_pos >= m_tokens.size()) {
+            m_ok = false;
+            return 0.0;
+        }
         const Token &t = m_tokens[m_pos++];
         if (t.kind == Token::Num) return t.num;
         if (t.kind == Token::Op && t.text == "+") return parseFactor();
         if (t.kind == Token::Op && t.text == "-") return -parseFactor();
         if (t.kind == Token::Op && t.text == "(") {
             const double val = parseExpr();
-            if (m_pos >= m_tokens.size() || m_tokens[m_pos++].text != ")") throw std::runtime_error("Missing )");
+            if (!m_ok || m_pos >= m_tokens.size() || m_tokens[m_pos++].text != ")") {
+                m_ok = false;
+                return 0.0;
+            }
             return val;
         }
         if (t.kind == Token::Fn) {
-            if (m_pos >= m_tokens.size() || m_tokens[m_pos++].text != "(") throw std::runtime_error("Expected (");
+            if (m_pos >= m_tokens.size() || m_tokens[m_pos++].text != "(") {
+                m_ok = false;
+                return 0.0;
+            }
             const double arg = parseExpr();
-            if (m_pos >= m_tokens.size() || m_tokens[m_pos++].text != ")") throw std::runtime_error("Missing )");
-            return applyMathFn(t.text, arg);
+            if (!m_ok || m_pos >= m_tokens.size() || m_tokens[m_pos++].text != ")") {
+                m_ok = false;
+                return 0.0;
+            }
+            return applyMathFn(t.text, arg, m_ok);
         }
-        throw std::runtime_error("Unexpected token");
+        m_ok = false;
+        return 0.0;
     }
 
     const std::vector<Token> &m_tokens;
     size_t m_pos = 0;
+    bool m_ok = true;
 };
 
 struct UnitEntry {
@@ -225,21 +240,17 @@ QVariant CalculatorBackend::evalMathStatic(const QString &raw) {
     }
     if (tokens.empty()) return {};
 
-    try {
-        Parser p(tokens);
-        const double res = p.parseExpr();
-        if (!p.atEnd() || !std::isfinite(res)) return {};
-        const QString formatted = (std::floor(res) == res && std::abs(res) < 1e15)
-            ? QString::number(static_cast<long long>(res))
-            : formatCompactNumber(res, 6);
-        QVariantMap out;
-        out.insert(QStringLiteral("expression"), trimmed);
-        out.insert(QStringLiteral("result"), formatted);
-        out.insert(QStringLiteral("fullText"), trimmed + QStringLiteral(" = ") + formatted);
-        return out;
-    } catch (...) {
-        return {};
-    }
+    Parser p(tokens);
+    const double res = p.parseExpr();
+    if (!p.ok() || !p.atEnd() || !std::isfinite(res)) return {};
+    const QString formatted = (std::floor(res) == res && std::abs(res) < 1e15)
+        ? QString::number(static_cast<long long>(res))
+        : formatCompactNumber(res, 6);
+    QVariantMap out;
+    out.insert(QStringLiteral("expression"), trimmed);
+    out.insert(QStringLiteral("result"), formatted);
+    out.insert(QStringLiteral("fullText"), trimmed + QStringLiteral(" = ") + formatted);
+    return out;
 }
 
 QVariant CalculatorBackend::evalConversionStatic(const QString &query) {

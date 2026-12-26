@@ -148,7 +148,6 @@ Singleton {
   }
 
   NotificationServer {
-    id: server
     bodySupported: true
     actionsSupported: true
     imageSupported: false

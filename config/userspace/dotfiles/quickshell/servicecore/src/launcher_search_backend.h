@@ -38,8 +38,6 @@ signals:
     void clipboardLoadedChanged();
 
 private:
-    static double fuzzyScoreView(std::string_view q, std::string_view target, bool allowScatter);
-
     QVariantList m_fileSearchItems;
     bool m_fileSearchBusy = false;
     QVariantList m_clipboardItems;

@@ -1,7 +1,5 @@
 #include "niri_ipc_backend.h"
 
-#include <QDir>
-#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -75,19 +73,28 @@ QJsonObject NiriIpcBackend::sendRequest(const QByteArray &requestLine) const {
     const QString path = socketPath();
     if (path.isEmpty()) return {};
 
-    QLocalSocket sock;
-    sock.connectToServer(path);
-    if (!sock.waitForConnected(150)) return {};
+    if (m_cmdSocket.state() != QLocalSocket::ConnectedState) {
+        m_cmdSocket.abort();
+        m_cmdSocket.connectToServer(path);
+        if (!m_cmdSocket.waitForConnected(150)) return {};
+    }
 
-    sock.write(requestLine);
-    sock.flush();
+    if (m_cmdSocket.write(requestLine) != requestLine.size() || !m_cmdSocket.flush()) {
+        m_cmdSocket.abort();
+        m_cmdSocket.connectToServer(path);
+        if (!m_cmdSocket.waitForConnected(150)) return {};
+        m_cmdSocket.write(requestLine);
+        m_cmdSocket.flush();
+    }
 
     QByteArray buf;
     while (buf.indexOf('\n') < 0) {
-        if (!sock.waitForReadyRead(150)) break;
-        buf.append(sock.readAll());
+        if (!m_cmdSocket.waitForReadyRead(150)) {
+            m_cmdSocket.abort();
+            return {};
+        }
+        buf.append(m_cmdSocket.readAll());
     }
-    sock.disconnectFromServer();
 
     const int nl = buf.indexOf('\n');
     const QByteArray line = (nl >= 0) ? buf.left(nl) : buf;
@@ -136,12 +143,9 @@ void NiriIpcBackend::refresh() {
     if (winReply.contains(QStringLiteral("FocusedWindow"))) {
         const QJsonValue val = winReply.value(QStringLiteral("FocusedWindow"));
         if (val.isObject()) {
-            const QJsonObject winObj = val.toObject();
-            m_activeToplevel = winObj.toVariantMap();
-            m_focusedWindowLayout = winObj.value(QStringLiteral("layout")).toObject().toVariantMap();
+            m_activeToplevel = val.toObject().toVariantMap();
         } else {
             m_activeToplevel.clear();
-            m_focusedWindowLayout.clear();
         }
     }
 
@@ -159,19 +163,4 @@ void NiriIpcBackend::focusWorkspace(int idx) const {
 
 void NiriIpcBackend::quit() const {
     sendAction("{\"Action\":{\"Quit\":{\"skip_confirmation\":true}}}\n");
-}
-
-int NiriIpcBackend::queryCapsLockState() const {
-    QDir leds(QStringLiteral("/sys/class/leds"));
-    const QStringList entries = leds.entryList(QStringList() << QStringLiteral("*capslock*"), QDir::Dirs | QDir::NoDotAndDotDot);
-    for (const QString &entry : entries) {
-        QFile f(leds.absoluteFilePath(entry + QStringLiteral("/brightness")));
-        if (f.open(QIODevice::ReadOnly)) {
-            const QByteArray val = f.readAll().trimmed();
-            if (!val.isEmpty()) {
-                return (val != "0") ? 1 : 0;
-            }
-        }
-    }
-    return -1;
 }

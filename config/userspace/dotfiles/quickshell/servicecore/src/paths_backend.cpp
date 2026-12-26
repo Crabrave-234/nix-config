@@ -1,5 +1,14 @@
 #include "paths_backend.h"
 
+#include <cctype>
+#include <filesystem>
+#include <random>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace fs = std::filesystem;
+
 QString PathsBackend::resolveHomeDir(const QString &envHome, const QString &envUser) const {
     if (!envHome.isEmpty()) return envHome;
     return QStringLiteral("/home/") + (!envUser.isEmpty() ? envUser : QStringLiteral("kaushik"));
@@ -52,4 +61,32 @@ QString PathsBackend::resolveIconStatic(const QString &iconName, const QJSValue 
 
 QString PathsBackend::resolveIconSource(const QString &iconName, const QJSValue &iconPathFn, const QString &homeDir) const {
     return resolveIconStatic(iconName, iconPathFn, homeDir);
+}
+
+QString PathsBackend::pickRandomWallpaper(const QString &dir) const {
+    if (dir.isEmpty()) return {};
+    static constexpr std::string_view kExts[] = {
+        ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".avif"
+    };
+    std::vector<std::string> candidates;
+    std::error_code ec;
+    for (const auto &entry : fs::directory_iterator(dir.toStdString(), fs::directory_options::skip_permission_denied, ec)) {
+        if (ec) break;
+        if (!entry.is_regular_file(ec)) {
+            ec.clear();
+            continue;
+        }
+        std::string ext = entry.path().extension().string();
+        for (char &c : ext) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        for (std::string_view allowed : kExts) {
+            if (ext == allowed) {
+                candidates.push_back(entry.path().string());
+                break;
+            }
+        }
+    }
+    if (candidates.empty()) return {};
+    static std::mt19937 rng(std::random_device{}());
+    std::uniform_int_distribution<size_t> dist(0, candidates.size() - 1);
+    return QString::fromStdString(candidates[dist(rng)]);
 }

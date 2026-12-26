@@ -110,7 +110,7 @@ Singleton {
 
   function invokeDefaultNotifAction() {
     var raw = currentNotif?.rawNotif;
-    if (!ShellState.locked && raw && raw.actions) {
+    if (raw && raw.actions) {
       var act = raw.actions.find(a => {
         if (!a) return false;
         var aId = (a.id || "").toLowerCase();

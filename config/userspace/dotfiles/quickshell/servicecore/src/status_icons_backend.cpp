@@ -57,7 +57,7 @@ QString StatusIconsBackend::appFallbackSymbol(const QString &appName, const QStr
     return fallback;
 }
 
-QVariantMap StatusIconsBackend::fileStyleForExt(const QString &ext) const {
+QVariantMap StatusIconsBackend::fileStyleForExtStatic(std::string_view extLower) {
     static constexpr struct {
         std::string_view ext;
         const char *icon;
@@ -76,11 +76,9 @@ QVariantMap StatusIconsBackend::fileStyleForExt(const QString &ext) const {
         {"zip", "folder_zip", "yellow"}, {"tar", "folder_zip", "yellow"}, {"gz", "folder_zip", "yellow"},
         {"zst", "folder_zip", "yellow"}, {"7z", "folder_zip", "yellow"}, {"rar", "folder_zip", "yellow"},
     };
-    const QByteArray keyBytes = ext.toLower().toUtf8();
-    const std::string_view key(keyBytes.constData(), static_cast<size_t>(keyBytes.size()));
     QVariantMap out;
     for (const auto &s : kStyles) {
-        if (s.ext == key) {
+        if (s.ext == extLower) {
             out.insert(QStringLiteral("icon"), QString::fromLatin1(s.icon));
             out.insert(QStringLiteral("colorKey"), QString::fromLatin1(s.color));
             return out;
@@ -89,4 +87,9 @@ QVariantMap StatusIconsBackend::fileStyleForExt(const QString &ext) const {
     out.insert(QStringLiteral("icon"), QStringLiteral("description"));
     out.insert(QStringLiteral("colorKey"), QStringLiteral("fg"));
     return out;
+}
+
+QVariantMap StatusIconsBackend::fileStyleForExt(const QString &ext) const {
+    const QByteArray keyBytes = ext.toLower().toUtf8();
+    return fileStyleForExtStatic(std::string_view(keyBytes.constData(), static_cast<size_t>(keyBytes.size())));
 }

@@ -1,5 +1,6 @@
 #include "sysfs_utils.h"
 
+#include <cerrno>
 #include <charconv>
 #include <fcntl.h>
 #include <unistd.h>
@@ -36,14 +37,19 @@ FdHandle openReadOnly(const std::string &path) {
 
 std::string_view readFd(int fd, std::span<char> buf) {
     if (fd < 0 || buf.empty()) return {};
-    ssize_t total = 0;
-    const ssize_t cap = static_cast<ssize_t>(buf.size());
+    if (::lseek(fd, 0, SEEK_SET) < 0) return {};
+    size_t total = 0;
+    const size_t cap = buf.size();
     while (total < cap) {
-        const ssize_t n = ::pread(fd, buf.data() + total, static_cast<size_t>(cap - total), total);
-        if (n <= 0) break;
-        total += n;
+        const ssize_t n = ::read(fd, buf.data() + total, cap - total);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            break;
+        }
+        if (n == 0) break;
+        total += static_cast<size_t>(n);
     }
-    return {buf.data(), static_cast<size_t>(total)};
+    return {buf.data(), total};
 }
 
 std::string readFileSmall(const std::string &path) {

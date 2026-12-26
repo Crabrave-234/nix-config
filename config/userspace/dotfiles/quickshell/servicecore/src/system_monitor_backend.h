@@ -2,11 +2,12 @@
 
 #include "sysfs_utils.h"
 
+#include <QList>
 #include <QObject>
 #include <QTimer>
-#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 #include <array>
+#include <cstdint>
 #include <string>
 
 class SystemMonitorBackend : public QObject {
@@ -40,11 +41,11 @@ class SystemMonitorBackend : public QObject {
     Q_PROPERTY(QString batPowerText READ batPowerText NOTIFY sampleTickChanged)
     Q_PROPERTY(QString batEtaText READ batEtaText NOTIFY sampleTickChanged)
 
-    Q_PROPERTY(QVariantList cpuHist READ cpuHist NOTIFY sampleTickChanged)
-    Q_PROPERTY(QVariantList gpuHist READ gpuHist NOTIFY sampleTickChanged)
-    Q_PROPERTY(QVariantList memHist READ memHist NOTIFY sampleTickChanged)
-    Q_PROPERTY(QVariantList netDlHist READ netDlHist NOTIFY sampleTickChanged)
-    Q_PROPERTY(QVariantList netUlHist READ netUlHist NOTIFY sampleTickChanged)
+    Q_PROPERTY(QList<double> cpuHist READ cpuHist NOTIFY sampleTickChanged)
+    Q_PROPERTY(QList<double> gpuHist READ gpuHist NOTIFY sampleTickChanged)
+    Q_PROPERTY(QList<double> memHist READ memHist NOTIFY sampleTickChanged)
+    Q_PROPERTY(QList<double> netDlHist READ netDlHist NOTIFY sampleTickChanged)
+    Q_PROPERTY(QList<double> netUlHist READ netUlHist NOTIFY sampleTickChanged)
     Q_PROPERTY(int sampleTick READ sampleTick NOTIFY sampleTickChanged)
 
 public:
@@ -79,11 +80,11 @@ public:
     QString batPowerText() const { return m_batPowerText; }
     QString batEtaText() const { return m_batEtaText; }
 
-    QVariantList cpuHist() const { return toVariantList(m_cpuHist); }
-    QVariantList gpuHist() const { return toVariantList(m_gpuHist); }
-    QVariantList memHist() const { return toVariantList(m_memHist); }
-    QVariantList netDlHist() const { return toVariantList(m_netDlHist); }
-    QVariantList netUlHist() const { return toVariantList(m_netUlHist); }
+    QList<double> cpuHist() const { return m_cpuHistList; }
+    QList<double> gpuHist() const { return m_gpuHistList; }
+    QList<double> memHist() const { return m_memHistList; }
+    QList<double> netDlHist() const { return m_netDlHistList; }
+    QList<double> netUlHist() const { return m_netUlHistList; }
     int sampleTick() const noexcept { return m_sampleTick; }
 
     Q_INVOKABLE void refreshNow();
@@ -95,6 +96,8 @@ signals:
 
 private:
     void discoverPaths();
+    void openFds();
+    void closeFds();
     void sampleCpu();
     void sampleMemory();
     void sampleCpuClock();
@@ -102,14 +105,21 @@ private:
     void sampleThermalsAndGpu();
     void sampleBattery();
 
-    static void pushSample(std::array<double, kMaxSamples> &ring, double val);
-    static QVariantList toVariantList(const std::array<double, kMaxSamples> &ring);
+    static void pushSample(std::array<double, kMaxSamples> &ring, QList<double> &list, double val);
     static QString formatRate(double mbPerSec, bool compact);
     static QString formatEta(double hours);
 
     bool m_active = false;
     bool m_discovered = false;
     QTimer m_timer;
+    std::string m_cpuinfoBuf;
+
+    std::string m_cpuTempPath;
+    std::string m_cpuPowerPath;
+    std::string m_gpuTempPath;
+    std::string m_gpuBusyPath;
+    std::string m_gpuRtPath;
+    std::string m_batPath;
 
     qs::sysfs::FdHandle m_statFd;
     qs::sysfs::FdHandle m_memFd;
@@ -124,9 +134,11 @@ private:
     qs::sysfs::FdHandle m_batUeventFd;
 
     std::string m_defaultIface = "wlan0";
+    int m_routeRefreshCounter = 0;
 
-    double m_prevCpuTotal = -1.0;
-    double m_prevCpuIdle = -1.0;
+    bool m_hasPrevCpu = false;
+    uint64_t m_prevCpuTotal = 0;
+    uint64_t m_prevCpuIdle = 0;
     double m_prevRxBytes = -1.0;
     double m_prevTxBytes = -1.0;
     qint64 m_prevNetTimeMs = 0;
@@ -158,5 +170,10 @@ private:
     std::array<double, kMaxSamples> m_memHist{};
     std::array<double, kMaxSamples> m_netDlHist{};
     std::array<double, kMaxSamples> m_netUlHist{};
+    QList<double> m_cpuHistList;
+    QList<double> m_gpuHistList;
+    QList<double> m_memHistList;
+    QList<double> m_netDlHistList;
+    QList<double> m_netUlHistList;
     int m_sampleTick = 0;
 };

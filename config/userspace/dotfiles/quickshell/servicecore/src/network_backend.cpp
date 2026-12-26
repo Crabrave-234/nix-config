@@ -1,9 +1,9 @@
 #include "network_backend.h"
 #include "sysfs_utils.h"
 
+#include <QDateTime>
 #include <QDBusArgument>
 #include <QDBusConnection>
-#include <QDBusInterface>
 #include <QDBusMessage>
 #include <QDBusMetaType>
 #include <QDBusObjectPath>
@@ -12,6 +12,7 @@
 #include <QDBusReply>
 #include <QDBusVariant>
 #include <QMap>
+#include <QPointer>
 #include <QTimer>
 #include <filesystem>
 
@@ -88,12 +89,12 @@ bool NetworkBackend::detectWired(QString &outType, QString &outLabel) const {
         const std::string iface = entry.path().filename().string();
         if (iface == "lo") continue;
         const std::string dir = entry.path().string();
-        if (!fs::exists(dir + "/device", ec)) continue;
-        if (fs::is_directory(dir + "/wireless", ec) || fs::is_directory(dir + "/phy80211", ec)) continue;
-
         const std::string carrier = readFileSmall(dir + "/carrier");
         const std::string operstate = readFileSmall(dir + "/operstate");
         if (carrier != "1" && operstate != "up") continue;
+
+        if (!fs::exists(dir + "/device", ec)) continue;
+        if (fs::is_directory(dir + "/wireless", ec) || fs::is_directory(dir + "/phy80211", ec)) continue;
 
         std::string devPath;
         if (const auto canon = fs::canonical(dir + "/device", ec); !ec) {
@@ -199,9 +200,20 @@ void NetworkBackend::refreshIwdAsync() {
 }
 
 void NetworkBackend::refresh() {
+    const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
+    if (m_lastWiredCheckMs > 0 && (nowMs - m_lastWiredCheckMs) < 2000 && m_lastWiredFound) {
+        setState(m_lastWiredType, m_lastWiredLabel, true);
+        return;
+    }
+
     QString type;
     QString label;
-    if (detectWired(type, label)) {
+    const bool found = detectWired(type, label);
+    m_lastWiredCheckMs = nowMs;
+    m_lastWiredFound = found;
+    m_lastWiredType = type;
+    m_lastWiredLabel = label;
+    if (found) {
         setState(type, label, true);
         return;
     }
@@ -210,6 +222,7 @@ void NetworkBackend::refresh() {
 
 void NetworkBackend::toggleWifi() {
     if (m_netType != QStringLiteral("wifi") && m_netType != QStringLiteral("none")) {
+        m_lastWiredCheckMs = 0;
         refresh();
         return;
     }
@@ -222,11 +235,13 @@ void NetworkBackend::toggleWifi() {
     );
     QDBusPendingCall pending = QDBusConnection::systemBus().asyncCall(call, 500);
     auto *watcher = new QDBusPendingCallWatcher(pending, this);
-    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+    QPointer<NetworkBackend> self(this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [self](QDBusPendingCallWatcher *w) {
         const QDBusMessage reply = w->reply();
         w->deleteLater();
+        if (!self) return;
         if (reply.type() != QDBusMessage::ReplyMessage || reply.arguments().isEmpty()) {
-            refresh();
+            self->refresh();
             return;
         }
 
@@ -234,24 +249,32 @@ void NetworkBackend::toggleWifi() {
         qs::net::ManagedObjectMap objs;
         arg >> objs;
 
+        bool issued = false;
         for (auto it = objs.constBegin(); it != objs.constEnd(); ++it) {
             if (it.value().contains(QStringLiteral("net.connman.iwd.Adapter"))) {
                 const bool cur = it.value().value(QStringLiteral("net.connman.iwd.Adapter")).value(QStringLiteral("Powered")).toBool();
-                QDBusInterface props(
+                QDBusMessage setMsg = QDBusMessage::createMethodCall(
                     QStringLiteral("net.connman.iwd"),
                     it.key().path(),
                     QStringLiteral("org.freedesktop.DBus.Properties"),
-                    QDBusConnection::systemBus()
+                    QStringLiteral("Set")
                 );
-                props.asyncCall(
-                    QStringLiteral("Set"),
-                    QStringLiteral("net.connman.iwd.Adapter"),
-                    QStringLiteral("Powered"),
-                    QVariant::fromValue(QDBusVariant(!cur))
-                );
+                setMsg << QStringLiteral("net.connman.iwd.Adapter")
+                       << QStringLiteral("Powered")
+                       << QVariant::fromValue(QDBusVariant(!cur));
+                QDBusPendingCall setCall = QDBusConnection::systemBus().asyncCall(setMsg, 1000);
+                auto *setWatcher = new QDBusPendingCallWatcher(setCall, self.data());
+                connect(setWatcher, &QDBusPendingCallWatcher::finished, self.data(), [self](QDBusPendingCallWatcher *sw) {
+                    sw->deleteLater();
+                    if (!self) return;
+                    self->m_lastWiredCheckMs = 0;
+                    self->refresh();
+                });
+                issued = true;
             }
         }
-
-        QTimer::singleShot(350, this, &NetworkBackend::refresh);
+        if (!issued) {
+            self->refresh();
+        }
     });
 }

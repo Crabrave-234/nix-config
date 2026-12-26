@@ -2,9 +2,11 @@
 #include "sysfs_utils.h"
 
 #include <QDBusConnection>
-#include <QDBusInterface>
 #include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QDBusPendingCallWatcher>
 #include <QDBusReply>
+#include <QPointer>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -174,60 +176,75 @@ void PowerBackend::setupLogin1() {
 void PowerBackend::onPrepareForSleep(bool goingToSleep) {
     if (!goingToSleep) {
         refreshPowerState();
-        emit wokeFromSleep();
     }
 }
 
 void PowerBackend::setSleepInhibited(bool inhibit) {
-    if (inhibit == m_inhibitFd.isValid()) return;
-    if (inhibit) {
-        QDBusMessage msg = QDBusMessage::createMethodCall(
-            QStringLiteral("org.freedesktop.login1"),
-            QStringLiteral("/org/freedesktop/login1"),
-            QStringLiteral("org.freedesktop.login1.Manager"),
-            QStringLiteral("Inhibit")
-        );
-        msg << QStringLiteral("sleep")
-            << QStringLiteral("Quickshell Caffeine")
-            << QStringLiteral("Caffeine mode enabled")
-            << QStringLiteral("block");
-        const QDBusReply<QDBusUnixFileDescriptor> reply = QDBusConnection::systemBus().call(msg);
-        if (reply.isValid()) {
-            m_inhibitFd = reply.value();
-            emit sleepInhibitedChanged();
-        }
-    } else {
+    m_inhibitTarget = inhibit;
+    if (inhibit == m_inhibitFd.isValid() && !m_inhibitPending) return;
+    if (!inhibit) {
         m_inhibitFd = QDBusUnixFileDescriptor();
         emit sleepInhibitedChanged();
+        return;
     }
+    if (m_inhibitPending) return;
+
+    m_inhibitPending = true;
+    QDBusMessage msg = QDBusMessage::createMethodCall(
+        QStringLiteral("org.freedesktop.login1"),
+        QStringLiteral("/org/freedesktop/login1"),
+        QStringLiteral("org.freedesktop.login1.Manager"),
+        QStringLiteral("Inhibit")
+    );
+    msg << QStringLiteral("sleep")
+        << QStringLiteral("Quickshell Caffeine")
+        << QStringLiteral("Caffeine mode enabled")
+        << QStringLiteral("block");
+    QDBusPendingCall pending = QDBusConnection::systemBus().asyncCall(msg, 2000);
+    auto *watcher = new QDBusPendingCallWatcher(pending, this);
+    QPointer<PowerBackend> self(this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [self](QDBusPendingCallWatcher *w) {
+        const QDBusReply<QDBusUnixFileDescriptor> reply = *w;
+        w->deleteLater();
+        if (!self) return;
+        self->m_inhibitPending = false;
+        if (!self->m_inhibitTarget) return;
+        if (reply.isValid()) {
+            self->m_inhibitFd = reply.value();
+            emit self->sleepInhibitedChanged();
+        }
+    });
 }
 
 void PowerBackend::suspend() {
-    QDBusInterface iface(
+    QDBusMessage msg = QDBusMessage::createMethodCall(
         QStringLiteral("org.freedesktop.login1"),
         QStringLiteral("/org/freedesktop/login1"),
         QStringLiteral("org.freedesktop.login1.Manager"),
-        QDBusConnection::systemBus()
+        QStringLiteral("Suspend")
     );
-    iface.asyncCall(QStringLiteral("Suspend"), false);
+    msg << false;
+    QDBusConnection::systemBus().asyncCall(msg);
 }
 
 void PowerBackend::reboot() {
-    QDBusInterface iface(
+    QDBusMessage msg = QDBusMessage::createMethodCall(
         QStringLiteral("org.freedesktop.login1"),
         QStringLiteral("/org/freedesktop/login1"),
         QStringLiteral("org.freedesktop.login1.Manager"),
-        QDBusConnection::systemBus()
+        QStringLiteral("Reboot")
     );
-    iface.asyncCall(QStringLiteral("Reboot"), false);
+    msg << false;
+    QDBusConnection::systemBus().asyncCall(msg);
 }
 
 void PowerBackend::poweroff() {
-    QDBusInterface iface(
+    QDBusMessage msg = QDBusMessage::createMethodCall(
         QStringLiteral("org.freedesktop.login1"),
         QStringLiteral("/org/freedesktop/login1"),
         QStringLiteral("org.freedesktop.login1.Manager"),
-        QDBusConnection::systemBus()
+        QStringLiteral("PowerOff")
     );
-    iface.asyncCall(QStringLiteral("PowerOff"), false);
+    msg << false;
+    QDBusConnection::systemBus().asyncCall(msg);
 }

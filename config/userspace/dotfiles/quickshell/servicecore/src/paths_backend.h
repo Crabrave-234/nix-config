@@ -16,6 +16,7 @@ public:
     Q_INVOKABLE QString normalizeFilePath(const QString &rawPath, const QString &homeDir, const QString &wallpapersDir) const;
     Q_INVOKABLE QString toFileUrl(const QString &path) const;
     Q_INVOKABLE QString resolveIconSource(const QString &iconName, const QJSValue &iconPathFn, const QString &homeDir) const;
+    Q_INVOKABLE QString pickRandomWallpaper(const QString &dir) const;
 
     static QString resolveIconStatic(const QString &iconName, const QJSValue &iconPathFn, const QString &homeDir);
     static QString toFileUrlStatic(const QString &path);

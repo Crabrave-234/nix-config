@@ -49,7 +49,6 @@ QVariantMap LauncherRouterBackend::routeQuery(const QString &rawQuery, const QVa
 
     if (q.isEmpty()) {
         QVariantList results = ctx.value(QStringLiteral("defaultApps")).toList();
-        results.append(SystemActionsBackend::evalVerbsStatic(QStringLiteral(":"), QStringLiteral("POWER & SYSTEM")));
         return makeResult(QStringLiteral("search"), QStringLiteral("blue"), QStringLiteral("APPS"), results);
     }
 
@@ -102,7 +101,7 @@ QVariantMap LauncherRouterBackend::routeQuery(const QString &rawQuery, const QVa
             info.insert(QStringLiteral("type"), QStringLiteral("info"));
             info.insert(QStringLiteral("category"), QStringLiteral("FILES"));
             info.insert(QStringLiteral("title"), QStringLiteral("Type at least 2 characters to search files"));
-            info.insert(QStringLiteral("subtitle"), QStringLiteral("Searches files under ~ up to depth 4"));
+            info.insert(QStringLiteral("subtitle"), QStringLiteral("Searches files under ~ (up to 4 directory levels)"));
             info.insert(QStringLiteral("iconChar"), QStringLiteral("folder"));
             info.insert(QStringLiteral("colorKey"), QStringLiteral("peach"));
             info.insert(QStringLiteral("badge"), QStringLiteral("FILES"));
@@ -182,10 +181,6 @@ QVariantMap LauncherRouterBackend::routeQuery(const QString &rawQuery, const QVa
     if (!isPureCalcOrHex) {
         const QVariantList apps = AppSearchBackend::searchStatic(q, ctx.value(QStringLiteral("indexedApps")).toList(), 8, QStringLiteral("APPLICATIONS"));
         if (!apps.isEmpty()) combined.append(apps);
-        const QVariantList sys = SystemActionsBackend::evalVerbsStatic(q, QStringLiteral("POWER & SYSTEM"));
-        for (qsizetype i = 0; i < std::min<qsizetype>(sys.size(), 5); ++i) {
-            combined.append(sys[i]);
-        }
     }
 
     QString primaryIcon = QStringLiteral("search");
@@ -199,10 +194,6 @@ QVariantMap LauncherRouterBackend::routeQuery(const QString &rawQuery, const QVa
         primaryIcon = QStringLiteral("calculate");
         primaryColor = QStringLiteral("mauve");
         primaryBadge = QStringLiteral("CALC");
-    } else if (!combined.isEmpty() && combined[0].toMap().value(QStringLiteral("category")).toString() == QStringLiteral("POWER & SYSTEM")) {
-        primaryIcon = QStringLiteral("settings");
-        primaryColor = QStringLiteral("red");
-        primaryBadge = QStringLiteral("SYSTEM");
     }
 
     return makeResult(primaryIcon, primaryColor, primaryBadge, combined);

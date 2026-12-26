@@ -18,10 +18,6 @@ Singleton {
     var win = NiriIpcBackend.activeToplevel;
     return (win && win.id !== undefined) ? win : null;
   }
-  readonly property var focusedWindowLayout: {
-    var l = NiriIpcBackend.focusedWindowLayout;
-    return (l && Object.keys(l).length > 0) ? l : null;
-  }
 
   readonly property ShellScreen activeScreen: {
     var screens = Quickshell.screens ?? [];
@@ -33,14 +29,6 @@ Singleton {
       }
     }
     return screens.length > 0 ? screens[0] : null;
-  }
-
-  function hasFullscreenFor(screen) {
-    if (!screen || !root.activeToplevel || !root.focusedWindowLayout) return false;
-    if (root.focusedOutputName && screen.name !== root.focusedOutputName) return false;
-    var winSize = root.focusedWindowLayout.window_size;
-    if (!Array.isArray(winSize) || winSize.length < 2) return false;
-    return winSize[0] >= screen.width && winSize[1] >= screen.height;
   }
 
   function focusWorkspace(ws) {

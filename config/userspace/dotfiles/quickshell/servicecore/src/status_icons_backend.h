@@ -3,6 +3,7 @@
 #include <QObject>
 #include <QVariantMap>
 #include <QtQml/qqmlregistration.h>
+#include <string_view>
 
 class StatusIconsBackend : public QObject {
     Q_OBJECT
@@ -19,4 +20,6 @@ public:
     Q_INVOKABLE QString brightnessSymbol(int pct) const;
     Q_INVOKABLE QString appFallbackSymbol(const QString &appName, const QString &defaultSymbol = QStringLiteral("notifications")) const;
     Q_INVOKABLE QVariantMap fileStyleForExt(const QString &ext) const;
+
+    static QVariantMap fileStyleForExtStatic(std::string_view extLower);
 };

@@ -110,30 +110,19 @@ Singleton {
   }
 
   function nextWallpaper() {
-    if (!nextWallpaperProc.running)
-      nextWallpaperProc.running = true;
+    const chosen = Paths.pickRandomWallpaper(root.wallpapersDir);
+    if (!chosen)
+      return;
+    root.applyWallpaper(chosen);
+    const base = chosen.substring(chosen.lastIndexOf("/") + 1).replace(/\.[^/.]+$/, "");
+    const title = base.replace(/[-_]/g, " ").replace(/^\w/, c => c.toUpperCase());
+    Toast.showSystemToast("wallpaper", "connected", title, "Current Wallpaper", -1);
   }
 
   Process {
     id: matugenProc
     stderr: SplitParser {
       onRead: data => console.warn("[Theme] matugen:", data)
-    }
-  }
-
-  Process {
-    id: nextWallpaperProc
-    command: ["sh", "-c", "find -L \"$1\" -maxdepth 1 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.avif' \\) | shuf -n 1", "sh", root.wallpapersDir]
-    stdout: SplitParser {
-      onRead: data => {
-        const chosen = data.trim();
-        if (!chosen)
-          return;
-        root.applyWallpaper(chosen);
-        const base = chosen.substring(chosen.lastIndexOf("/") + 1).replace(/\.[^/.]+$/, "");
-        const title = base.replace(/[-_]/g, " ").replace(/^\w/, c => c.toUpperCase());
-        Toast.showSystemToast("wallpaper", "connected", title, "Current Wallpaper", -1);
-      }
     }
   }
 }
