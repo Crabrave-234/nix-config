@@ -2,6 +2,7 @@
 
 {
   services.displayManager.ly.enable = true;
+  programs.dconf.enable = true;
   programs.hyprland = {
     enable = true;
     xwayland.enable = true;

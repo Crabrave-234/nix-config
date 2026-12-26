@@ -1,0 +1,218 @@
+/* Pure black base (#000000) with matugen-colored accents only.
+ * Shared by GTK 3 (adw-gtk3-dark) and GTK 4 / libadwaita.
+ */
+
+/* --- Accents (from matugen) --- */
+@define-color accent_color {{colors.primary.default.hex}};
+@define-color accent_bg_color {{colors.primary.default.hex}};
+@define-color accent_fg_color {{colors.on_primary.default.hex}};
+
+@define-color destructive_color {{colors.error.default.hex}};
+@define-color destructive_bg_color {{colors.error.default.hex}};
+@define-color destructive_fg_color {{colors.on_error.default.hex}};
+
+@define-color success_color {{colors.tertiary.default.hex}};
+@define-color success_bg_color {{colors.tertiary.default.hex}};
+@define-color success_fg_color {{colors.on_tertiary.default.hex}};
+
+@define-color warning_color {{colors.secondary.default.hex}};
+@define-color warning_bg_color {{colors.secondary.default.hex}};
+@define-color warning_fg_color {{colors.on_secondary.default.hex}};
+
+/* --- Pure black everywhere --- */
+@define-color window_bg_color #000000;
+@define-color window_fg_color #e5e5e5;
+
+@define-color view_bg_color #000000;
+@define-color view_fg_color #e5e5e5;
+
+@define-color headerbar_bg_color #000000;
+@define-color headerbar_fg_color #e5e5e5;
+@define-color headerbar_border_color #141414;
+@define-color headerbar_backdrop_color #000000;
+@define-color headerbar_shade_color rgba(0, 0, 0, 0);
+
+@define-color sidebar_bg_color #000000;
+@define-color sidebar_fg_color #e5e5e5;
+@define-color sidebar_backdrop_color #000000;
+@define-color sidebar_shade_color rgba(0, 0, 0, 0);
+@define-color sidebar_border_color #141414;
+
+@define-color secondary_sidebar_bg_color #000000;
+@define-color secondary_sidebar_fg_color #e5e5e5;
+@define-color secondary_sidebar_backdrop_color #000000;
+@define-color secondary_sidebar_shade_color rgba(0, 0, 0, 0);
+
+@define-color card_bg_color #000000;
+@define-color card_fg_color #e5e5e5;
+@define-color card_shade_color rgba(0, 0, 0, 0);
+
+@define-color dialog_bg_color #000000;
+@define-color dialog_fg_color #e5e5e5;
+
+@define-color popover_bg_color #000000;
+@define-color popover_fg_color #e5e5e5;
+
+@define-color thumbnail_bg_color #000000;
+@define-color thumbnail_fg_color #e5e5e5;
+
+@define-color shade_color rgba(0, 0, 0, 0);
+@define-color scrollbar_outline_color rgba(255, 255, 255, 0.08);
+
+/* --- GTK3 compatibility aliases --- */
+@define-color theme_bg_color #000000;
+@define-color theme_fg_color #e5e5e5;
+@define-color theme_base_color #000000;
+@define-color theme_text_color #e5e5e5;
+@define-color theme_selected_bg_color {{colors.primary.default.hex}};
+@define-color theme_selected_fg_color {{colors.on_primary.default.hex}};
+@define-color insensitive_bg_color #000000;
+@define-color insensitive_fg_color #525252;
+@define-color insensitive_base_color #000000;
+@define-color borders #141414;
+@define-color unfocused_borders #0f0f0f;
+@define-color theme_unfocused_bg_color #000000;
+@define-color theme_unfocused_fg_color #a3a3a3;
+@define-color theme_unfocused_base_color #000000;
+@define-color theme_unfocused_text_color #a3a3a3;
+@define-color theme_unfocused_selected_bg_color {{colors.primary.default.hex}};
+@define-color theme_unfocused_selected_fg_color {{colors.on_primary.default.hex}};
+
+/* --- Hard overrides (adw-gtk3-dark bakes grays/blues directly into CSS) --- */
+window,
+window.background,
+dialog,
+dialog.background,
+filechooser,
+.background,
+box.vertical,
+headerbar,
+.titlebar,
+actionbar,
+actionbar > revealer > box,
+placessidebar,
+placessidebar list,
+placessidebar row,
+sidebar,
+stacksidebar,
+stacksidebar list,
+navigation-view-page,
+scrolledwindow,
+viewport,
+treeview,
+treeview.view,
+listview,
+list,
+columnview,
+notebook,
+notebook > header,
+notebook > stack,
+popover,
+popover > contents,
+menu,
+.menu,
+tooltip,
+tooltip.background,
+frame > border,
+entry,
+spinbutton,
+textview,
+textview text {
+  background-color: #000000;
+  background-image: none;
+  box-shadow: none;
+}
+
+headerbar,
+.titlebar,
+actionbar > revealer > box,
+placessidebar,
+sidebar {
+  border-color: #141414;
+}
+
+separator {
+  background-color: #141414;
+  min-width: 1px;
+  min-height: 1px;
+}
+
+entry,
+spinbutton {
+  border: 1px solid #1f1f1f;
+  color: #e5e5e5;
+}
+
+entry:focus,
+spinbutton:focus-within {
+  border-color: {{colors.primary.default.hex}};
+}
+
+treeview.view:selected,
+treeview.view:selected:focus,
+list row:selected,
+placessidebar row:selected,
+menuitem:hover,
+modelbutton:hover {
+  background-color: {{colors.primary.default.hex}};
+  color: {{colors.on_primary.default.hex}};
+}
+
+/* --- Keep buttons & accent controls standing out on pure black --- */
+button {
+  background-color: #141414;
+  background-image: none;
+  color: #e5e5e5;
+  border-color: #1f1f1f;
+  box-shadow: none;
+}
+
+button:hover {
+  background-color: #1f1f1f;
+}
+
+button:active,
+button:checked {
+  background-color: {{colors.primary.default.hex}};
+  color: {{colors.on_primary.default.hex}};
+}
+
+button.suggested-action {
+  background-color: {{colors.primary.default.hex}};
+  background-image: none;
+  color: {{colors.on_primary.default.hex}};
+  border-color: {{colors.primary.default.hex}};
+}
+
+button.destructive-action {
+  background-color: {{colors.error.default.hex}};
+  background-image: none;
+  color: {{colors.on_error.default.hex}};
+  border-color: {{colors.error.default.hex}};
+}
+
+button.flat {
+  background-color: transparent;
+  background-image: none;
+  border-color: transparent;
+}
+
+button.flat:hover {
+  background-color: #141414;
+}
+
+button.flat:active,
+button.flat:checked {
+  background-color: {{colors.primary.default.hex}};
+  color: {{colors.on_primary.default.hex}};
+}
+
+switch:checked,
+checkbutton check:checked,
+radiobutton radio:checked,
+scale highlight,
+progressbar progress {
+  background-color: {{colors.primary.default.hex}};
+  border-color: {{colors.primary.default.hex}};
+  color: {{colors.on_primary.default.hex}};
+}

@@ -16,3 +16,12 @@ output_path = "~/.cache/quickshell/matugen_tokens.json"
 input_path = "~/.config/matugen/templates/current_wall"
 output_path = "~/.cache/current_wallpaper"
 
+[templates.gtk]
+input_path = "~/.config/matugen/templates/gtk-colors.css"
+output_path = "~/.cache/gtk-colors.css"
+post_hook = "systemctl --user try-restart xdg-desktop-portal-gtk"
+
+[templates.qtct]
+input_path = "~/.config/matugen/templates/qtct-colors.conf"
+output_path = "~/.cache/qtct-colors.conf"
+

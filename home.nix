@@ -1,6 +1,10 @@
 { ... }:
 
 {
+  imports = [
+    ./theme.nix
+  ];
+
   home.username = "kaushik";
   home.homeDirectory = "/home/kaushik";
   home.stateVersion = "27.05";
