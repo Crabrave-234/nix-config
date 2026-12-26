@@ -1,4 +1,4 @@
-{ pkgs, m3shapes, antigravity-nix, ... }:
+{ config, pkgs, m3shapes, antigravity-nix, ... }:
 
 let
   servicecore = pkgs.stdenv.mkDerivation {
@@ -28,6 +28,7 @@ let
   };
 in
 {
+  programs.nix-ld.enable = true;
   programs.git.enable = true;
   programs.neovim = {
     enable = true;
@@ -93,10 +94,25 @@ in
     xdg-user-dirs
     xdg-utils
     qt6.qtwayland
+    mpv
+    obsidian
     # Development
     intellij-idea
     maven
-
+    # Rust toolchain
+    rustc
+    cargo
+    rustfmt
+    clippy
+    rust-analyzer
+    pkg-config
+    # AI Stuff
+    llama-cpp-vulkan
+    opencode
     antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli
   ];
+
+  environment.variables = {
+    RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
+  };
 }
