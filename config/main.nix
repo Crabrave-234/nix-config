@@ -15,7 +15,10 @@
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
-    substituters = lib.mkForce [ "https://nixos-cache-proxy.cofob.dev" ];
+    substituters = lib.mkForce [
+      "https://nixos-cache-proxy.cofob.dev"
+      "https://cache.nixos.org"
+    ];
   };
 
   nix.gc = {

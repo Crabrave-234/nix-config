@@ -1,6 +1,6 @@
 # fastfetch runs BEFORE p10k's instant prompt starts capturing console output,
 # so it renders normally without triggering the "console output detected" warning.
- fastfetch
+[[ -z $NVIM ]] && fastfetch
 #~/.config/scripts/splash.sh
 # Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
 # Initialization code that may require console input (password prompts, [y/n]
@@ -17,10 +17,13 @@ setopt SHARE_HISTORY HIST_IGNORE_DUPS HIST_IGNORE_SPACE
 
 # --- completion (full scan max once/day, otherwise load compiled dump) ---
 autoload -Uz compinit
-for dump in ~/.zcompdump(N.mh+24); do
+zcompdump_stale=(~/.zcompdump(N.mh+24))
+if (( ${#zcompdump_stale} )) || [[ ! -f ~/.zcompdump ]]; then
   compinit -d ~/.zcompdump
-done
-compinit -C -d ~/.zcompdump
+else
+  compinit -C -d ~/.zcompdump
+fi
+unset zcompdump_stale
 [[ ~/.zcompdump.zwc -nt ~/.zcompdump ]] || zcompile ~/.zcompdump
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'

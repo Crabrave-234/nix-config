@@ -21,10 +21,10 @@ let
       mv $out/servicecore $out/lib/qt-6/qml/servicecore
     '';
   };
-  hypr-corners = pkgs.stdenv.mkDerivation {
-    pname = "hypr-corners";
+  niri-display-tweaks = pkgs.stdenv.mkDerivation {
+    pname = "niri-display-tweaks";
     version = "1.0";
-    src = ./userspace/dotfiles/niri/hypr-corners;
+    src = ./userspace/dotfiles/niri/niri-display-tweaks;
     nativeBuildInputs = [ pkgs.pkg-config ];
     buildInputs = [ pkgs.wayland ];
     buildPhase = ''
@@ -36,17 +36,24 @@ let
         -Iprotocols \
         $(pkg-config --cflags --libs wayland-client) -lm \
         -Wl,--gc-sections -s \
-        -o hypr-corners
+        -o niri-display-tweaks
     '';
     installPhase = ''
       mkdir -p $out/bin
-      cp hypr-corners $out/bin/
+      cp niri-display-tweaks $out/bin/
     '';
   };
+  qs-launch = pkgs.writeShellScriptBin "qs-launch" ''
+    export MALLOC_CONF='narenas:2,background_thread:true,dirty_decay_ms:250,muzzy_decay_ms:250'
+    export QSG_RHI_BACKEND=vulkan
+    export QML_IMPORT_PATH="/home/kaushik/.config/quickshell:/run/current-system/sw/lib/qt-6/qml"
+    exec quickshell -n -d "$@"
+  '';
 in
 
 {
   programs.git.enable = true;
+  programs.localsend.enable = true;
   environment.pathsToLink = [
     "/lib/qt-6/qml"
     "/share/zsh-autosuggestions"
@@ -91,13 +98,13 @@ in
     awww
     cliphist
     hyprlock
-    hyprshot
     kitty
     matugen
     quickshell
+    qs-launch
     m3shapes.packages.${pkgs.stdenv.hostPlatform.system}.default
     servicecore
-    hypr-corners
+    niri-display-tweaks
     xwayland-satellite
 
     wl-clipboard

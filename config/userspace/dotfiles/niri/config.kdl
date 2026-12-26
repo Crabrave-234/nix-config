@@ -51,6 +51,8 @@ layout {
 
 prefer-no-csd
 
+screenshot-path "~/Pictures/screenshot-%Y_%m_%d-%H%M%S.png"
+
 hotkey-overlay {
     skip-at-startup
 }
@@ -59,8 +61,8 @@ spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
 spawn-at-startup "awww-daemon"
 spawn-at-startup "jamesdsp" "-t"
-spawn-at-startup "sh" "-c" "MALLOC_CONF='narenas:2,background_thread:true,dirty_decay_ms:250,muzzy_decay_ms:250' VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json MESA_VK_DEVICE_SELECT=1002:1638! QSG_RHI_BACKEND=vulkan QML_IMPORT_PATH='/home/kaushik/.config/quickshell:/run/current-system/sw/lib/qt-6/qml' quickshell -n -d"
-spawn-at-startup "hypr-corners" "/home/kaushik/.config/niri/Victus_01.icm" "--contrast" "1.1" "--gamma" "0.95"
+spawn-at-startup "qs-launch"
+spawn-at-startup "niri-display-tweaks" "/home/kaushik/.config/niri/Victus_01.icm" "--contrast" "1.1" "--gamma" "0.95"
 spawn-at-startup "chromium"
 
 window-rule {
@@ -106,8 +108,9 @@ binds {
     Mod+Alt+A { spawn "quickshell" "ipc" "call" "shell" "cycleAudioSink"; }
     Mod+Alt+V { spawn "quickshell" "ipc" "call" "shell" "cycleMediaSource"; }
     Mod+L { spawn "hyprlock"; }
-    Mod+Print { spawn "hyprshot" "-m" "region" "-m" "active" "-o" "/home/kaushik/Pictures" "-s"; }
-    Mod+Alt+Print { spawn "hyprshot" "-m" "region"; }
+    Mod+Print { screenshot-screen write-to-disk=true; }
+    Mod+Alt+Print { screenshot; }
+    Mod+Shift+Print { screenshot-window; }
 
     // Window management
     Mod+C { close-window; }

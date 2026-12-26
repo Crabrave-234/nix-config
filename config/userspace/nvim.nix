@@ -172,8 +172,8 @@
             };
             scope = {
               enabled = true;
-              	treesitter = {
-                  enabled = false;
+              treesitter = {
+                enabled = false;
               };
             };
           };

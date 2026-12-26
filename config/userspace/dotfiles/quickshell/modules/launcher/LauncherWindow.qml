@@ -20,6 +20,7 @@ DrawerShell {
   onCloseRequested: ShellState.closeLauncher()
 
   readonly property var iconShapeQueue: [MaterialShape.Cookie4Sided, MaterialShape.Clover4Leaf, MaterialShape.Ghostish, MaterialShape.Slanted]
+  property bool _suppressQueryInput: false
 
   LauncherEngine {
     id: engine
@@ -29,8 +30,14 @@ DrawerShell {
     onResetSelection: resultsStage.resetSelection()
   }
 
-  function openSession() {
+  function _resetSearchInput() {
+    _suppressQueryInput = true;
     searchInput.text = "";
+    _suppressQueryInput = false;
+  }
+
+  function openSession() {
+    _resetSearchInput();
     engine.beginSession();
     Qt.callLater(() => searchInput.forceActiveFocus());
   }
@@ -54,7 +61,7 @@ DrawerShell {
     if (visible) {
       Qt.callLater(() => searchInput.forceActiveFocus());
     } else {
-      searchInput.text = "";
+      _resetSearchInput();
       engine.clearSession();
     }
   }
@@ -286,7 +293,10 @@ DrawerShell {
                 }
               }
 
-              onTextChanged: engine.onQueryInput(searchInput.text)
+              onTextChanged: {
+                if (!launcherWindow._suppressQueryInput)
+                  engine.onQueryInput(searchInput.text);
+              }
             }
           }
         }

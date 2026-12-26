@@ -177,7 +177,7 @@ static void free_vcgt(Vcgt *v) {
 static int load_vcgt(const char *path, Vcgt *out) {
     FILE *f = fopen(path, "rb");
     if (!f) {
-        fprintf(stderr, "hypr-corners: failed to open ICC %s: %s\n", path, strerror(errno));
+        fprintf(stderr, "niri-display-tweaks: failed to open ICC %s: %s\n", path, strerror(errno));
         return -1;
     }
     if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return -1; }
@@ -194,7 +194,7 @@ static int load_vcgt(const char *path, Vcgt *out) {
     fclose(f);
 
     if (memcmp(data + 36, "acsp", 4) != 0) {
-        fprintf(stderr, "hypr-corners: not a valid ICC profile: %s\n", path);
+        fprintf(stderr, "niri-display-tweaks: not a valid ICC profile: %s\n", path);
         free(data);
         return -1;
     }
@@ -211,7 +211,7 @@ static int load_vcgt(const char *path, Vcgt *out) {
         }
     }
     if (vcgt_off == 0 || vcgt_off + 18 > (size_t)sz || vcgt_size < 18) {
-        fprintf(stderr, "hypr-corners: no vcgt tag found in %s\n", path);
+        fprintf(stderr, "niri-display-tweaks: no vcgt tag found in %s\n", path);
         free(data);
         return -1;
     }
@@ -220,12 +220,12 @@ static int load_vcgt(const char *path, Vcgt *out) {
     uint16_t entries = be16(data + vcgt_off + 14);
     uint16_t esize = be16(data + vcgt_off + 16);
     if (gtype != 0 || ch != 3 || entries < 2 || (esize != 1 && esize != 2)) {
-        fprintf(stderr, "hypr-corners: unsupported vcgt format\n");
+        fprintf(stderr, "niri-display-tweaks: unsupported vcgt format\n");
         free(data);
         return -1;
     }
     if ((size_t)vcgt_off + 18 + (size_t)3 * entries * esize > (size_t)sz) {
-        fprintf(stderr, "hypr-corners: truncated vcgt tag\n");
+        fprintf(stderr, "niri-display-tweaks: truncated vcgt tag\n");
         free(data);
         return -1;
     }
@@ -318,7 +318,7 @@ static void on_gamma_size(void *data, struct zwlr_gamma_control_v1 *gc, uint32_t
 static void on_gamma_failed(void *data, struct zwlr_gamma_control_v1 *gc) {
     (void)data;
     (void)gc;
-    fprintf(stderr, "hypr-corners: gamma_control failed\n");
+    fprintf(stderr, "niri-display-tweaks: gamma_control failed\n");
 }
 
 static const struct zwlr_gamma_control_v1_listener gamma_ctl_listener = {
@@ -417,7 +417,7 @@ static const struct wl_output_listener output_listener = {
 };
 
 static void init_output_corners(App *app, Output *out) {
-    int shm_fd = memfd_create("hypr-corners", MFD_CLOEXEC);
+    int shm_fd = memfd_create("niri-display-tweaks", MFD_CLOEXEC);
     if (shm_fd < 0) return;
     if (ftruncate(shm_fd, TOTAL_SHM_BYTES) < 0) {
         close(shm_fd);
@@ -459,7 +459,7 @@ static void init_output_corners(App *app, Output *out) {
         wl_region_destroy(empty);
 
         c->layer_surface = zwlr_layer_shell_v1_get_layer_surface(
-            app->layer_shell, c->surface, out->output, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "hypr-corners");
+            app->layer_shell, c->surface, out->output, ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY, "niri-display-tweaks");
         zwlr_layer_surface_v1_set_size(c->layer_surface, CORNER_RADIUS, CORNER_RADIUS);
         zwlr_layer_surface_v1_set_anchor(c->layer_surface, kAnchors[i]);
         zwlr_layer_surface_v1_set_exclusive_zone(c->layer_surface, -1);
@@ -640,22 +640,22 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--contrast") == 0 && i + 1 < argc) {
             app.contrast = strtod(argv[++i], NULL);
             if (app.contrast <= 0.0) {
-                fprintf(stderr, "hypr-corners: --contrast must be > 0\n");
+                fprintf(stderr, "niri-display-tweaks: --contrast must be > 0\n");
                 return 1;
             }
         } else if (strcmp(argv[i], "--gamma") == 0 && i + 1 < argc) {
             app.gamma = strtod(argv[++i], NULL);
             if (app.gamma <= 0.0) {
-                fprintf(stderr, "hypr-corners: --gamma must be > 0\n");
+                fprintf(stderr, "niri-display-tweaks: --gamma must be > 0\n");
                 return 1;
             }
         } else if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
-            fputs("Usage: hypr-corners [profile.icm] [--contrast <float>] [--gamma <float>] [--color <hex>]\n", stdout);
+            fputs("Usage: niri-display-tweaks [profile.icm] [--contrast <float>] [--gamma <float>] [--color <hex>]\n", stdout);
             return 0;
         } else if (argv[i][0] != '-' && !profile_path) {
             profile_path = argv[i];
         } else {
-            fputs("Usage: hypr-corners [profile.icm] [--contrast <float>] [--gamma <float>] [--color <hex>]\n", stderr);
+            fputs("Usage: niri-display-tweaks [profile.icm] [--contrast <float>] [--gamma <float>] [--color <hex>]\n", stderr);
             return 1;
         }
     }
@@ -688,7 +688,7 @@ int main(int argc, char **argv) {
     wl_display_roundtrip(app.display);
 
     if (app.has_vcgt && !app.gamma_mgr) {
-        fprintf(stderr, "hypr-corners: zwlr_gamma_control_manager_v1 not supported\n");
+        fprintf(stderr, "niri-display-tweaks: zwlr_gamma_control_manager_v1 not supported\n");
     }
 
     for (size_t i = 0; i < MAX_OUTPUTS; ++i) {
