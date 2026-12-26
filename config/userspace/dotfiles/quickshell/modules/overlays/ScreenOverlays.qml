@@ -246,70 +246,12 @@ Scope {
     mask: Region { item: maskTarget && maskTarget.visible ? maskTarget : null }
   }
 
-  component ScreenCorner: PanelWindow {
-    required property bool isTop
-    required property bool isLeft
-    property real cornerRadius: 12
-
-    anchors {
-      top: isTop
-      bottom: !isTop
-      left: isLeft
-      right: !isLeft
-    }
-    implicitWidth: cornerRadius
-    implicitHeight: cornerRadius
-    exclusionMode: ExclusionMode.Ignore
-    color: "transparent"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell:corner"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    mask: Region {}
-
-    Shape {
-      anchors.fill: parent
-      preferredRendererType: Shape.CurveRenderer
-
-      ShapePath {
-        strokeWidth: 0
-        strokeColor: "transparent"
-        fillColor: "#000000"
-
-        startX: isLeft ? 0 : cornerRadius
-        startY: isTop ? 0 : cornerRadius
-
-        PathLine {
-          x: (isTop === isLeft) ? (isLeft ? cornerRadius : 0) : (isLeft ? 0 : cornerRadius)
-          y: (isTop === isLeft) ? (isTop ? 0 : cornerRadius) : (isTop ? cornerRadius : 0)
-        }
-        PathArc {
-          x: (isTop === isLeft) ? (isLeft ? 0 : cornerRadius) : (isLeft ? cornerRadius : 0)
-          y: (isTop === isLeft) ? (isTop ? cornerRadius : 0) : (isTop ? 0 : cornerRadius)
-          radiusX: cornerRadius
-          radiusY: cornerRadius
-          direction: PathArc.Counterclockwise
-        }
-        PathLine {
-          x: isLeft ? 0 : cornerRadius
-          y: isTop ? 0 : cornerRadius
-        }
-      }
-    }
-  }
-
   Variants {
     model: Quickshell.screens
 
     delegate: Scope {
       id: screenScope
       required property ShellScreen modelData
-
-      readonly property bool showCorners: !Niri.hasFullscreenFor(screenScope.modelData)
-
-      ScreenCorner { screen: screenScope.modelData; isTop: true;  isLeft: true;  visible: screenScope.showCorners }
-      ScreenCorner { screen: screenScope.modelData; isTop: true;  isLeft: false; visible: screenScope.showCorners }
-      ScreenCorner { screen: screenScope.modelData; isTop: false; isLeft: true;  visible: screenScope.showCorners }
-      ScreenCorner { screen: screenScope.modelData; isTop: false; isLeft: false; visible: screenScope.showCorners }
 
       // Toast & Notification Loader
       LazyLoader {
