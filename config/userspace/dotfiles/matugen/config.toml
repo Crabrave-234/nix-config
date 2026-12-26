@@ -25,3 +25,7 @@ post_hook = "systemctl --user try-restart xdg-desktop-portal-gtk"
 input_path = "~/.config/matugen/templates/qtct-colors.conf"
 output_path = "~/.cache/qtct-colors.conf"
 
+[templates.hyprlock]
+input_path = "~/.config/matugen/templates/hyprlock-colors.conf"
+output_path = "~/.cache/hyprlock-colors.conf"
+
