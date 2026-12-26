@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ lib, config, pkgs, ... }:
 
 {
   boot.loader.systemd-boot = {
@@ -8,16 +8,17 @@
   };
 
   boot.loader.timeout = 0;
-
+  boot.tmp.cleanOnBoot = true;
+  boot.loader.efi.canTouchEfiVariables = true;
+  boot.kernelPackages = pkgs.linuxPackages_latest;
+  hardware.cpu.amd.updateMicrocode = true;
+ 
   boot.initrd = {
     includeDefaultModules = false;
     compressor = "zstd";
     compressorArgs = ["-3" "-T0" ];
     kernelModules = [ "amdgpu" ];
   };
-
-  boot.loader.efi.canTouchEfiVariables = true;
-  boot.kernelPackages = pkgs.linuxPackages_latest;
 
   boot.extraModprobeConfig = ''
     options btusb enable_autosuspend=0
@@ -32,8 +33,6 @@
     "vm.page-cluster" = 0;
   };
 
-  boot.tmp.cleanOnBoot = true;
-
   hardware.enableRedistributableFirmware = false;
   hardware.firmware = [
     (pkgs.runCommand "linux-firmware-minimal" { } ''
@@ -43,10 +42,17 @@
       done
     '')
   ];
-  hardware.cpu.amd.updateMicrocode = true;
-  hardware.graphics = {
+
+ hardware.graphics = {
     enable = true;
   };
 
+  systemd.network.wait-online.enable = false;
+  systemd.services.tlp.before = lib.mkForce [ ];
+  systemd.coredump.enable = false;
+  programs.localsend.enable = true;
+  services.speechd.enable = lib.mkForce false;
+  services.lvm.enable = false;
+  services.logrotate.enable = false;
   services.fstrim.enable = true;
 }

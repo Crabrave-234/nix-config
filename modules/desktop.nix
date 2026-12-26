@@ -3,21 +3,16 @@
 {
   services.displayManager.ly.enable = true;
   programs.dconf.enable = true;
+  xdg.sounds.enable = false;
 
   programs.hyprland = {
     enable = true;
     xwayland.enable = true;
   };
 
-  xdg.sounds.enable = false;
-
   xdg.portal = {
     enable = true;
-
-    extraPortals = [
-      pkgs.xdg-desktop-portal-gtk
-    ];
-
+    extraPortals = [pkgs.xdg-desktop-portal-gtk];
     config.hyprland.default = [ "hyprland" "gtk" ];
   };
 
@@ -44,7 +39,7 @@
         style = "slight";
         autohint = false;
       };
-
+      
       subpixel = {
         rgba = "rgb";
         lcdfilter = "default";

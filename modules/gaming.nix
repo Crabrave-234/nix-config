@@ -8,5 +8,8 @@
   environment.systemPackages = with pkgs; [
     lutris
     winetricks
+    gamemode
+    qbittorrent
+    amdgpu_top
   ];
 }

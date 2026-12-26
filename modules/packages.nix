@@ -42,7 +42,7 @@ in
       pip
     ]))
     # CLI & Utilities
-    _7zz-rar
+    _7zip-zstd-rar
     btop
     eza
     chromium
@@ -62,7 +62,6 @@ in
     zsh-patina
     zsh-powerlevel10k
     # Hardware, Networking & Audio
-    amdgpu_top
     bluez
     bluez-tools
     brightnessctl
@@ -92,7 +91,6 @@ in
     qt6.qtwayland
     mpv-unwrapped
     obsidian
-    qbittorrent
     # Development
     intellij-idea
     maven

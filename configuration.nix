@@ -8,7 +8,6 @@
     ./modules/power.nix
     ./modules/hardware.nix
     ./modules/desktop.nix
-    ./modules/services.nix
     ./modules/users.nix
     ./modules/packages.nix
     #./modules/gaming.nix
