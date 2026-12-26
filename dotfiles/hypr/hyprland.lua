@@ -14,7 +14,7 @@ local corner_shader = os.getenv("HOME") .. "/.config/hypr/shaders/corners.frag"
 hl.on("hyprland.start", function()
 	hl.exec_cmd("wl-paste --type text --watch cliphist store &")
 	hl.exec_cmd("wl-paste --type image --watch cliphist store &")
-	hl.exec_cmd("awww-daemon & hypridle")
+	hl.exec_cmd("awww-daemon & hypridle & jamesdsp")
 	hl.exec_cmd(
 		"MALLOC_CONF='narenas:2,background_thread:true,dirty_decay_ms:250,muzzy_decay_ms:250' QSG_RHI_BACKEND=vulkan QML_IMPORT_PATH='/home/kaushik/.config/quickshell:/run/current-system/sw/lib/qt-6/qml' quickshell -n -d"
 	)
