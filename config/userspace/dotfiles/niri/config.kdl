@@ -16,6 +16,13 @@ cursor {
     xcursor-size 24
 }
 
+gestures {
+    hot-corners {
+        off
+    }
+}
+
+
 input {
     focus-follows-mouse max-scroll-amount="0%"
 
@@ -63,7 +70,6 @@ spawn-at-startup "awww-daemon"
 spawn-at-startup "jamesdsp" "-t"
 spawn-at-startup "qs-launch"
 spawn-at-startup "niri-display-tweaks" "/home/kaushik/.config/niri/Victus_01.icm" "--contrast" "1.1" "--gamma" "0.95"
-spawn-at-startup "chromium"
 
 window-rule {
     geometry-corner-radius 12

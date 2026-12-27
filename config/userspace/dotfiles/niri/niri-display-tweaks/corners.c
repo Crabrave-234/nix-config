@@ -121,7 +121,9 @@ typedef struct {
 
 struct Output {
     bool active;
+    bool is_fullscreen;
     uint32_t id;
+    char name[32];
     struct wl_output *output;
     struct zwlr_gamma_control_v1 *gamma_ctl;
     int width;
@@ -148,7 +150,6 @@ typedef struct {
 
     int niri_ev_fd;
     int niri_cmd_fd;
-    bool is_fullscreen;
 } App;
 
 static volatile sig_atomic_t g_running = 1;
@@ -409,11 +410,23 @@ static void output_scale(void *d, struct wl_output *o, int32_t factor) {
     out->scale = factor > 0 ? factor : 1;
 }
 
+static void output_name(void *d, struct wl_output *o, const char *name) {
+    (void)o;
+    Output *out = (Output *)d;
+    snprintf(out->name, sizeof(out->name), "%s", name ? name : "");
+}
+
+static void output_description(void *d, struct wl_output *o, const char *desc) {
+    (void)d; (void)o; (void)desc;
+}
+
 static const struct wl_output_listener output_listener = {
     .geometry = output_geometry,
     .mode = output_mode,
     .done = output_done,
     .scale = output_scale,
+    .name = output_name,
+    .description = output_description,
 };
 
 static void init_output_corners(App *app, Output *out) {
@@ -449,7 +462,7 @@ static void init_output_corners(App *app, Output *out) {
     for (int i = 0; i < 4; ++i) {
         Corner *c = &out->corners[i];
         c->owner = out;
-        c->visible = !app->is_fullscreen;
+        c->visible = !out->is_fullscreen;
         c->buffer = wl_shm_pool_create_buffer(pool, CORNER_BYTES * i, CORNER_RADIUS, CORNER_RADIUS,
                                               CORNER_STRIDE, WL_SHM_FORMAT_ARGB8888);
         c->surface = wl_compositor_create_surface(app->compositor);
@@ -508,7 +521,8 @@ static void registry_global(void *data, struct wl_registry *reg, uint32_t name, 
                 out->active = true;
                 out->scale = 1;
                 out->id = name;
-                out->output = (struct wl_output *)wl_registry_bind(reg, name, &wl_output_interface, 2);
+                uint32_t bind_ver = ver < 4 ? ver : 4;
+                out->output = (struct wl_output *)wl_registry_bind(reg, name, &wl_output_interface, bind_ver);
                 wl_output_add_listener(out->output, &output_listener, out);
                 break;
             }
@@ -550,54 +564,147 @@ static int connect_unix(const char *path, bool nonblock) {
     return fd;
 }
 
-static void set_fullscreen(App *app, bool fs) {
-    if (app->is_fullscreen == fs) return;
-    app->is_fullscreen = fs;
-    for (size_t i = 0; i < MAX_OUTPUTS; ++i) {
-        if (!app->outputs[i].active) continue;
-        for (int j = 0; j < 4; ++j) {
-            Corner *c = &app->outputs[i].corners[j];
-            c->visible = !fs;
-            corner_commit(c, &app->outputs[i]);
+static bool niri_request(App *app, const char *req, size_t req_len, char *buf, size_t cap) {
+    if (app->niri_cmd_fd < 0) return false;
+    if (send(app->niri_cmd_fd, req, req_len, MSG_NOSIGNAL) < 0) {
+        close(app->niri_cmd_fd);
+        app->niri_cmd_fd = -1;
+        return false;
+    }
+    size_t len = 0;
+    for (;;) {
+        if (len + 1 < cap) {
+            ssize_t n = recv(app->niri_cmd_fd, buf + len, cap - 1 - len, 0);
+            if (n <= 0) {
+                close(app->niri_cmd_fd);
+                app->niri_cmd_fd = -1;
+                return false;
+            }
+            len += (size_t)n;
+            buf[len] = '\0';
+            if (memchr(buf + len - (size_t)n, '\n', (size_t)n)) return true;
+        } else {
+            char drain[1024];
+            ssize_t n = recv(app->niri_cmd_fd, drain, sizeof(drain), 0);
+            if (n <= 0) {
+                close(app->niri_cmd_fd);
+                app->niri_cmd_fd = -1;
+                return false;
+            }
+            if (memchr(drain, '\n', (size_t)n)) return true;
         }
     }
-    wl_display_flush(app->display);
+}
+
+/* Advance past a JSON object starting at *p ('{'); returns end '}' or NULL. */
+static char *json_obj_end(char *start) {
+    int depth = 0;
+    bool in_str = false;
+    for (char *p = start; *p; ++p) {
+        if (in_str) {
+            if (*p == '\\' && p[1]) ++p;
+            else if (*p == '"') in_str = false;
+        } else if (*p == '"') {
+            in_str = true;
+        } else if (*p == '{') {
+            ++depth;
+        } else if (*p == '}') {
+            if (--depth == 0) return p;
+        }
+    }
+    return NULL;
+}
+
+static bool find_window_size(const char *win_json, unsigned long target_id, int *out_w, int *out_h) {
+    const char *arr = strstr(win_json, "\"Windows\":[");
+    if (!arr) return false;
+    const char *p = strchr(arr, '{');
+    while (p) {
+        char *end = json_obj_end((char *)p);
+        if (!end) break;
+        char saved = *end;
+        *end = '\0';
+        const char *idp = strstr(p, "\"id\":");
+        unsigned long id = 0;
+        if (idp && sscanf(idp, "\"id\":%lu", &id) == 1 && id == target_id) {
+            const char *ws = strstr(p, "\"window_size\":[");
+            bool ok = (ws && sscanf(ws, "\"window_size\":[%d,%d]", out_w, out_h) == 2);
+            *end = saved;
+            return ok;
+        }
+        *end = saved;
+        p = strchr(end + 1, '{');
+    }
+    return false;
+}
+
+static void set_output_fullscreen(Output *out, bool fs) {
+    if (out->is_fullscreen == fs) return;
+    out->is_fullscreen = fs;
+    for (int j = 0; j < 4; ++j) {
+        Corner *c = &out->corners[j];
+        c->visible = !fs;
+        corner_commit(c, out);
+    }
 }
 
 static void query_niri_fullscreen(App *app) {
-    if (app->niri_cmd_fd < 0) return;
-    static const char req[] = "\"FocusedWindow\"\n";
-    if (send(app->niri_cmd_fd, req, sizeof(req) - 1, MSG_NOSIGNAL) < 0) {
-        close(app->niri_cmd_fd);
-        app->niri_cmd_fd = -1;
-        return;
-    }
-    char buf[4096];
-    ssize_t n = recv(app->niri_cmd_fd, buf, sizeof(buf) - 1, 0);
-    if (n <= 0) {
-        close(app->niri_cmd_fd);
-        app->niri_cmd_fd = -1;
-        return;
-    }
-    buf[n] = '\0';
+    static const char ws_req[] = "\"Workspaces\"\n";
+    static const char win_req[] = "\"Windows\"\n";
+    char ws_buf[8192];
+    char win_buf[16384];
+    if (!niri_request(app, ws_req, sizeof(ws_req) - 1, ws_buf, sizeof(ws_buf))) return;
+    if (!niri_request(app, win_req, sizeof(win_req) - 1, win_buf, sizeof(win_buf))) return;
 
-    bool fs = false;
-    const char *ws = strstr(buf, "\"window_size\":[");
-    if (ws) {
-        int w = 0, h = 0;
-        if (sscanf(ws, "\"window_size\":[%d,%d]", &w, &h) == 2) {
-            for (size_t i = 0; i < MAX_OUTPUTS; ++i) {
-                if (!app->outputs[i].active) continue;
-                int lw = app->outputs[i].width / (app->outputs[i].scale > 0 ? app->outputs[i].scale : 1);
-                int lh = app->outputs[i].height / (app->outputs[i].scale > 0 ? app->outputs[i].scale : 1);
-                if (lw > 0 && lh > 0 && w >= lw && h >= lh) {
-                    fs = true;
-                    break;
+    bool out_fs[MAX_OUTPUTS] = {false};
+    char *arr = strstr(ws_buf, "\"Workspaces\":[");
+    if (arr) {
+        char *p = strchr(arr, '{');
+        while (p) {
+            char *end = json_obj_end(p);
+            if (!end) break;
+            char saved = *end;
+            *end = '\0';
+
+            if (strstr(p, "\"is_active\":true")) {
+                char out_name[32] = {0};
+                const char *op = strstr(p, "\"output\":\"");
+                const char *awp = strstr(p, "\"active_window_id\":");
+                unsigned long win_id = 0;
+                if (op && awp &&
+                    sscanf(op, "\"output\":\"%31[^\"]\"", out_name) == 1 &&
+                    sscanf(awp, "\"active_window_id\":%lu", &win_id) == 1) {
+                    for (size_t i = 0; i < MAX_OUTPUTS; ++i) {
+                        Output *out = &app->outputs[i];
+                        if (!out->active || strcmp(out->name, out_name) != 0) continue;
+                        int w = 0, h = 0;
+                        if (find_window_size(win_buf, win_id, &w, &h)) {
+                            int scale = out->scale > 0 ? out->scale : 1;
+                            int lw = out->width / scale;
+                            int lh = out->height / scale;
+                            if (lw > 0 && lh > 0 && w >= lw && h >= lh) {
+                                out_fs[i] = true;
+                            }
+                        }
+                        break;
+                    }
                 }
             }
+
+            *end = saved;
+            p = strchr(end + 1, '{');
         }
     }
-    set_fullscreen(app, fs);
+
+    bool changed = false;
+    for (size_t i = 0; i < MAX_OUTPUTS; ++i) {
+        if (!app->outputs[i].active) continue;
+        if (app->outputs[i].is_fullscreen != out_fs[i]) {
+            set_output_fullscreen(&app->outputs[i], out_fs[i]);
+            changed = true;
+        }
+    }
+    if (changed) wl_display_flush(app->display);
 }
 
 static void parse_hex_color(const char *s, App *app) {

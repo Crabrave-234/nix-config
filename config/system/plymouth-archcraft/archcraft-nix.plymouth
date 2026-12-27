@@ -1,0 +1,9 @@
+[Plymouth Theme]
+Name=archcraft-nix
+Description=Archcraft plymouth theme adapted with the NixOS logo
+Comment=Based on Archcraft theme by Aditya Shakya (@adi1090x)
+ModuleName=script
+
+[script]
+ImageDir=@THEME_DIR@
+ScriptFile=@THEME_DIR@/archcraft-nix.script

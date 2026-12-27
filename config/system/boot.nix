@@ -1,5 +1,19 @@
 { lib, config, pkgs, ... }:
 
+let
+  archcraftNixPlymouth = pkgs.runCommand "archcraft-nix-plymouth" {
+    nativeBuildInputs = [ pkgs.librsvg ];
+  } ''
+    themeDir="$out/share/plymouth/themes/archcraft-nix"
+    mkdir -p "$themeDir"
+    cp ${./plymouth-archcraft}/* "$themeDir/"
+    rsvg-convert -w 150 -h 150 \
+      ${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg \
+      -o "$themeDir/logo.png"
+    substituteInPlace "$themeDir/archcraft-nix.plymouth" \
+      --replace-fail "@THEME_DIR@" "$themeDir"
+  '';
+in
 {
   boot.loader.systemd-boot = {
     enable = true;
@@ -13,6 +27,22 @@
   boot.kernelPackages = pkgs.linuxPackages_latest;
   hardware.cpu.amd.updateMicrocode = true;
  
+  boot.consoleLogLevel = 3;
+  boot.kernelParams = [
+    "quiet"
+    "udev.log_level=3"
+    "rd.udev.log_level=3"
+    "systemd.show_status=auto"
+    "rd.systemd.show_status=auto"
+    "vt.global_cursor_default=0"
+  ];
+
+  boot.plymouth = {
+    enable = true;
+    theme = "archcraft-nix";
+    themePackages = [ archcraftNixPlymouth ];
+  };
+
   boot.initrd = {
     includeDefaultModules = false;
     compressor = "zstd";

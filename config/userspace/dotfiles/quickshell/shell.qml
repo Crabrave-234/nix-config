@@ -23,8 +23,6 @@ ShellRoot {
     Toast;
     Apps;
     ShellState;
-
-    ShellState.openLauncher();
   }
 
   Binding {
