@@ -1,5 +1,3 @@
-// Niri configuration
-
 output "eDP-1" {
     mode "1920x1080@144"
     scale 1
@@ -24,7 +22,7 @@ gestures {
 
 
 input {
-    focus-follows-mouse max-scroll-amount="0%"
+    focus-follows-mouse max-scroll-amount="50%"
 
     keyboard {
         repeat-rate 35
@@ -44,24 +42,27 @@ input {
 layout {
     gaps 4
     center-focused-column "never"
+    default-column-width { proportion 1.0; }
 
-    default-column-width { proportion 0.5; }
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+        proportion 1.0
+      }
 
-    border {
-        off
+    border { 
+      off 
     }
-
-    focus-ring {
-        off
+    focus-ring { 
+      off 
     }
 }
 
 prefer-no-csd
-
 screenshot-path "~/Pictures/screenshot-%Y_%m_%d-%H%M%S.png"
-
-hotkey-overlay {
-    skip-at-startup
+hotkey-overlay { 
+  skip-at-startup 
 }
 
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
@@ -80,18 +81,6 @@ window-rule {
     match app-id="^kitty$"
     background-effect {
         blur true
-    }
-}
-
-window-rule {
-    match app-id="^chromium-browser$"
-    open-maximized true
-}
-
-layer-rule {
-    match namespace="^quickshell.*"
-    background-effect {
-        blur false
     }
 }
 
@@ -127,8 +116,8 @@ binds {
     // Focus movement
     Mod+Left { focus-column-left; }
     Mod+Right { focus-column-right; }
-    Mod+Up { focus-window-up; }
-    Mod+Down { focus-window-down; }
+    Mod+Up { focus-workspace-up; }
+    Mod+Down { focus-workspace-down; }
 
     // Move windows/columns
     Mod+Shift+Left { move-column-left; }
@@ -163,7 +152,7 @@ binds {
     Mod+Shift+9 { move-column-to-workspace 9; }
 
     // Overview
-    Mod+O { toggle-overview; }
+    Mod+Tab { toggle-overview; }
 
     // Brightness & media
     XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "-q" "set" "2%+"; }
