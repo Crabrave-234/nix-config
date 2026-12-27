@@ -83,6 +83,27 @@ ShellRoot {
     }
   }
 
+  SocketServer {
+    active: true
+    path: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/qs-ipc.sock"
+
+    handler: Socket {
+      parser: SplitParser {
+        onRead: data => {
+          const cmd = data.trim();
+          if (cmd === "toggleLauncher") ShellState.toggleLauncher();
+          else if (cmd === "nextWallpaper") Theme.nextWallpaper();
+          else if (cmd === "cycleAudioSink") Audio.cycleSink();
+          else if (cmd === "cycleMediaSource") Media.cycleSource();
+          else if (cmd === "mediaNext") Media.next();
+          else if (cmd === "mediaPlayPause") Media.playPause();
+          else if (cmd === "mediaPrevious") Media.previous();
+          else if (cmd === "lock") ShellState.lock();
+        }
+      }
+    }
+  }
+
   LauncherWindow {}
 
   ScreenOverlays {}

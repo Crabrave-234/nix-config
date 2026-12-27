@@ -5,6 +5,7 @@ let
   niri-display-tweaks = pkgs.callPackage ./pkgBuilds/niri-display-tweaks.nix { };
   chromiumWrapped = pkgs.callPackage ./pkgBuilds/chromiumWrapped.nix { };
   qs-launch = pkgs.callPackage ./pkgBuilds/qs-launch.nix { };
+  qs-ipc = pkgs.callPackage ./pkgBuilds/qs-ipc.nix { };
 in
 
 {
@@ -58,6 +59,7 @@ in
     matugen
     quickshell
     qs-launch
+    qs-ipc
     m3shapes.packages.${pkgs.stdenv.hostPlatform.system}.default
     servicecore
     niri-display-tweaks

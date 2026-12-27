@@ -12,7 +12,9 @@
 #include <QDBusReply>
 #include <QDBusVariant>
 #include <QMap>
+#include <QMetaObject>
 #include <QPointer>
+#include <QThread>
 #include <QTimer>
 #include <filesystem>
 
@@ -206,18 +208,31 @@ void NetworkBackend::refresh() {
         return;
     }
 
-    QString type;
-    QString label;
-    const bool found = detectWired(type, label);
-    m_lastWiredCheckMs = nowMs;
-    m_lastWiredFound = found;
-    m_lastWiredType = type;
-    m_lastWiredLabel = label;
-    if (found) {
-        setState(type, label, true);
-        return;
-    }
-    refreshIwdAsync();
+    if (m_wiredCheckInFlight) return;
+    m_wiredCheckInFlight = true;
+
+    QPointer<NetworkBackend> self(this);
+    QThread *worker = QThread::create([self, nowMs]() {
+        if (!self) return;
+        QString type;
+        QString label;
+        const bool found = self->detectWired(type, label);
+        QMetaObject::invokeMethod(self.data(), [self, nowMs, found, type, label]() {
+            if (!self) return;
+            self->m_wiredCheckInFlight = false;
+            self->m_lastWiredCheckMs = nowMs;
+            self->m_lastWiredFound = found;
+            self->m_lastWiredType = type;
+            self->m_lastWiredLabel = label;
+            if (found) {
+                self->setState(type, label, true);
+                return;
+            }
+            self->refreshIwdAsync();
+        }, Qt::QueuedConnection);
+    });
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
 }
 
 void NetworkBackend::toggleWifi() {

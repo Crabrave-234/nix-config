@@ -100,10 +100,8 @@ private:
     void closeFds();
     void sampleCpu();
     void sampleMemory();
-    void sampleCpuClock();
     void sampleNetwork();
-    void sampleThermalsAndGpu();
-    void sampleBattery();
+    void sampleSlowAsync(bool includeBattery);
 
     static void pushSample(std::array<double, kMaxSamples> &ring, QList<double> &list, double val);
     static QString formatRate(double mbPerSec, bool compact);
@@ -111,8 +109,9 @@ private:
 
     bool m_active = false;
     bool m_discovered = false;
+    bool m_slowSampleInFlight = false;
+    int m_batPollCounter = 0;
     QTimer m_timer;
-    std::string m_cpuinfoBuf;
 
     std::string m_cpuTempPath;
     std::string m_cpuPowerPath;
@@ -123,15 +122,8 @@ private:
 
     qs::sysfs::FdHandle m_statFd;
     qs::sysfs::FdHandle m_memFd;
-    qs::sysfs::FdHandle m_cpuinfoFd;
     qs::sysfs::FdHandle m_routeFd;
     qs::sysfs::FdHandle m_netDevFd;
-    qs::sysfs::FdHandle m_cpuTempFd;
-    qs::sysfs::FdHandle m_cpuPowerFd;
-    qs::sysfs::FdHandle m_gpuTempFd;
-    qs::sysfs::FdHandle m_gpuBusyFd;
-    qs::sysfs::FdHandle m_gpuRuntimeFd;
-    qs::sysfs::FdHandle m_batUeventFd;
 
     std::string m_defaultIface = "wlan0";
     int m_routeRefreshCounter = 0;

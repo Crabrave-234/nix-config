@@ -34,6 +34,7 @@ private:
     QString m_netLabel = QStringLiteral("Disconnected");
     bool m_netPowered = true;
     bool m_refreshInFlight = false;
+    bool m_wiredCheckInFlight = false;
     qint64 m_lastWiredCheckMs = 0;
     bool m_lastWiredFound = false;
     QString m_lastWiredType;

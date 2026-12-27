@@ -32,7 +32,7 @@ Rectangle {
 
       Image {
         anchors.fill: parent
-        source: wallCard.visible ? Theme.currentWallpaperUrl : ""
+        source: Theme.currentWallpaperUrl
         sourceSize.width: 240
         sourceSize.height: 120
         fillMode: Image.PreserveAspectCrop

@@ -98,10 +98,10 @@ binds {
     Mod+N { spawn "sh" "-c" "~/.config/kitty/spawn_kitty.sh nvim"; }
 
     // Quickshell & utilities
-    Mod+Space { spawn "quickshell" "ipc" "call" "shell" "toggleLauncher"; }
-    Mod+W { spawn "quickshell" "ipc" "call" "shell" "nextWallpaper"; }
-    Mod+Alt+A { spawn "quickshell" "ipc" "call" "shell" "cycleAudioSink"; }
-    Mod+Alt+V { spawn "quickshell" "ipc" "call" "shell" "cycleMediaSource"; }
+    Mod+Space { spawn "qs-ipc" "toggleLauncher"; }
+    Mod+W { spawn "qs-ipc" "nextWallpaper"; }
+    Mod+Alt+A { spawn "qs-ipc" "cycleAudioSink"; }
+    Mod+Alt+V { spawn "qs-ipc" "cycleMediaSource"; }
     Mod+L { spawn "hyprlock"; }
     Mod+Print { screenshot-screen write-to-disk=true; }
     Mod+Alt+Print { screenshot; }
@@ -158,10 +158,10 @@ binds {
     // Brightness & media
     XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "-q" "set" "2%+"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "-q" "set" "2%-"; }
-    XF86AudioNext allow-when-locked=true { spawn "sh" "-c" "quickshell ipc call shell mediaNext || playerctl next"; }
-    XF86AudioPlay allow-when-locked=true { spawn "sh" "-c" "quickshell ipc call shell mediaPlayPause || playerctl play-pause"; }
-    XF86AudioPause allow-when-locked=true { spawn "sh" "-c" "quickshell ipc call shell mediaPlayPause || playerctl play-pause"; }
-    XF86AudioPrev allow-when-locked=true { spawn "sh" "-c" "quickshell ipc call shell mediaPrevious || playerctl previous"; }
+    XF86AudioNext allow-when-locked=true { spawn "sh" "-c" "qs-ipc mediaNext || playerctl next"; }
+    XF86AudioPlay allow-when-locked=true { spawn "sh" "-c" "qs-ipc mediaPlayPause || playerctl play-pause"; }
+    XF86AudioPause allow-when-locked=true { spawn "sh" "-c" "qs-ipc mediaPlayPause || playerctl play-pause"; }
+    XF86AudioPrev allow-when-locked=true { spawn "sh" "-c" "qs-ipc mediaPrevious || playerctl previous"; }
     XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "-l" "1.5" "@DEFAULT_AUDIO_SINK@" "2%+"; }
     XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "2%-"; }
     XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
