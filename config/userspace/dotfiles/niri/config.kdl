@@ -126,8 +126,8 @@ binds {
     Mod+Shift+Down { move-window-down; }
 
     // Scrollable column sizing
-    Mod+R { switch-preset-column-width-back; }
-    Mod+Shift+R { switch-preset-column-width; }
+    Mod+A { switch-preset-column-width-back; }
+    Mod+R { switch-preset-column-width; }
     Mod+Ctrl+Left { set-column-width "-16.66%"; }
     Mod+Ctrl+Right { set-column-width "+16.66%"; }
 
