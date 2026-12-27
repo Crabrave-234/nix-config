@@ -23,6 +23,8 @@ ShellRoot {
     Toast;
     Apps;
     ShellState;
+
+    ShellState.openLauncher();
   }
 
   Binding {
@@ -81,19 +83,7 @@ ShellRoot {
     }
   }
 
-  Connections {
-    target: ShellState
-    function onLauncherOpenChanged() {
-      if (ShellState.launcherOpen && !launcher.active) {
-        launcher.active = true;
-      }
-    }
-  }
-
-  LazyLoader {
-    id: launcher
-    LauncherWindow {}
-  }
+  LauncherWindow {}
 
   ScreenOverlays {}
 }

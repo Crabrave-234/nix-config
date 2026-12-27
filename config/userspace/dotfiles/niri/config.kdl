@@ -42,7 +42,7 @@ input {
 layout {
     gaps 4
     center-focused-column "never"
-    default-column-width { proportion 1.0; }
+    default-column-width { proportion 0.66667; }
 
     preset-column-widths {
         proportion 0.33333
@@ -126,9 +126,10 @@ binds {
     Mod+Shift+Down { move-window-down; }
 
     // Scrollable column sizing
-    Mod+R { switch-preset-column-width; }
-    Mod+Ctrl+Left { set-column-width "-10%"; }
-    Mod+Ctrl+Right { set-column-width "+10%"; }
+    Mod+R { switch-preset-column-width-back; }
+    Mod+Shift+R { switch-preset-column-width; }
+    Mod+Ctrl+Left { set-column-width "-16.66%"; }
+    Mod+Ctrl+Right { set-column-width "+16.66%"; }
 
     // Workspaces
     Mod+1 { focus-workspace 1; }

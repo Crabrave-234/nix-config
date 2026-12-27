@@ -1,16 +1,16 @@
 { lib, config, pkgs, ... }:
 
 let
-  archcraftNixPlymouth = pkgs.runCommand "archcraft-nix-plymouth" {
+  bootAnimationPlymouth = pkgs.runCommand "boot-animation-plymouth" {
     nativeBuildInputs = [ pkgs.librsvg ];
   } ''
-    themeDir="$out/share/plymouth/themes/archcraft-nix"
+    themeDir="$out/share/plymouth/themes/boot-animation"
     mkdir -p "$themeDir"
-    cp ${./plymouth-archcraft}/* "$themeDir/"
+    cp ${./plymouth-theme}/* "$themeDir/"
     rsvg-convert -w 150 -h 150 \
       ${pkgs.nixos-icons}/share/icons/hicolor/scalable/apps/nix-snowflake-white.svg \
       -o "$themeDir/logo.png"
-    substituteInPlace "$themeDir/archcraft-nix.plymouth" \
+    substituteInPlace "$themeDir/boot-animation.plymouth" \
       --replace-fail "@THEME_DIR@" "$themeDir"
   '';
 in
@@ -39,8 +39,8 @@ in
 
   boot.plymouth = {
     enable = true;
-    theme = "archcraft-nix";
-    themePackages = [ archcraftNixPlymouth ];
+    theme = "boot-animation";
+    themePackages = [ bootAnimationPlymouth ];
   };
 
   boot.initrd = {
