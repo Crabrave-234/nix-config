@@ -14,14 +14,14 @@
   boot.extraModulePackages = [ ];
 
   fileSystems."/" =
-    { device = "/dev/disk/by-uuid/192aa097-0242-48bb-85ae-5297c3fc0400";
+    { device = "/dev/disk/by-uuid/10a1423f-0e04-4ba0-9291-9ceb0aa291ff";
       fsType = "ext4";
     };
 
   fileSystems."/boot" =
-    { device = "/dev/disk/by-uuid/AF1A-E6D5";
+    { device = "/dev/disk/by-uuid/2D4D-75D3";
       fsType = "vfat";
-      options = lib.mkForce [ "fmask=0077" "dmask=0077" "noauto" "x-systemd.automount" "x-systemd.idle-timeout=60"];
+      options = [ "fmask=0022" "dmask=0022" ];
     };
 
   swapDevices = [ ];
