@@ -69,6 +69,7 @@ in
     xdg-utils
     qt6.qtwayland
     mpv-unwrapped
+    cmus
     obsidian
     antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli
 

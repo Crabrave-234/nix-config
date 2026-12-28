@@ -1,89 +1,96 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
+let
+  inherit (lib.generators) mkLuaInline;
+in
 {
-  programs.nixvim = {
+  programs.nvf = {
     enable = true;
-    nixpkgs.source = pkgs.path;
     defaultEditor = true;
-    viAlias = true;
-    vimAlias = true;
 
-    globals = {
-      mapleader = " ";
-      maplocalleader = " ";
-      autoformat = false;
-    };
+    settings.vim = {
+      viAlias = true;
+      vimAlias = true;
+      enableLuaLoader = true;
 
-    opts = {
-      number = true;
-      relativenumber = true;
-      cursorlineopt = "number";
-      statuscolumn = "%s%=%{v:relnum ? v:relnum : v:lnum} ";
-      mouse = "a";
-      clipboard = "unnamedplus";
-      termguicolors = true;
-      signcolumn = "yes";
-      ignorecase = true;
-      smartcase = true;
-      updatetime = 250;
-      undofile = true;
-      tabstop = 2;
-      shiftwidth = 2;
-      expandtab = true;
-      autoindent = true;
-      smartindent = false;
-      wrap = false;
-      scrolloff = 6;
-      splitbelow = true;
-      splitright = true;
-      showmode = false;
-      cmdheight = 0;
-    };
-    autoCmd = [
-      {
-        event = [ "ColorScheme" "VimEnter" ];
-        callback.__raw = ''
-          function()
-            local hl = vim.api.nvim_get_hl(0, { name = "CursorLineNr", link = false })
-            hl.bold = true
-            vim.api.nvim_set_hl(0, "CursorLineNr", hl)
-          end
-        '';
-      }
-    ];
-
-    performance = {
-      byteCompileLua = {
-        enable = true;
-        nvimRuntime = true;
-        plugins = true;
+      globals = {
+        mapleader = " ";
+        maplocalleader = " ";
+        autoformat = false;
       };
-    };
 
-    extraConfigLuaPre = ''
-      for _, plugin in ipairs({ "gzip", "tarPlugin", "tohtml", "tutor", "zipPlugin" }) do
-        vim.g["loaded_" .. plugin] = 1
-      end
-    '';
+      options = {
+        number = true;
+        relativenumber = true;
+        cursorlineopt = "number";
+        statuscolumn = "%s%=%{v:relnum ? v:relnum : v:lnum} ";
+        mouse = "a";
+        clipboard = "unnamedplus";
+        termguicolors = true;
+        signcolumn = "yes";
+        ignorecase = true;
+        smartcase = true;
+        updatetime = 250;
+        undofile = true;
+        tabstop = 2;
+        shiftwidth = 2;
+        expandtab = true;
+        autoindent = true;
+        smartindent = false;
+        wrap = false;
+        scrolloff = 6;
+        splitbelow = true;
+        splitright = true;
+        showmode = false;
+        cmdheight = 0;
+      };
 
-    colorschemes.tokyonight = {
-      enable = true;
-      settings = {
-        style = "night";
-        transparent = true;
-        styles = {
-          sidebars = "transparent";
-          floats = "transparent";
+      autocmds = [
+        {
+          event = [ "ColorScheme" "VimEnter" ];
+          callback = mkLuaInline ''
+            function()
+              local hl = vim.api.nvim_get_hl(0, { name = "CursorLineNr", link = false })
+              hl.bold = true
+              vim.api.nvim_set_hl(0, "CursorLineNr", hl)
+            end
+          '';
+        }
+      ];
+
+      luaConfigPre = ''
+        for _, plugin in ipairs({ "gzip", "tarPlugin", "tohtml", "tutor", "zipPlugin" }) do
+          vim.g["loaded_" .. plugin] = 1
+        end
+      '';
+
+      theme = {
+        enable = true;
+        default = "tokyonight";
+        themes.tokyonight = {
+          enable = true;
+          setupOpts = {
+            style = "night";
+            transparent = true;
+            styles = {
+              sidebars = "transparent";
+              floats = "transparent";
+            };
+          };
+        };
+        tokyonight.integrations = {
+          blink.enable = true;
+          lualine.enable = true;
+          noice.enable = true;
+          snacks.enable = true;
         };
       };
-    };
 
-    plugins = {
-      web-devicons.enable = true;
+      visuals.nvim-web-devicons.enable = true;
 
-      noice = {
+      ui.noice = {
         enable = true;
-        settings = {
+        setupOpts = {
           cmdline = {
             enabled = true;
             view = "cmdline_popup";
@@ -95,6 +102,7 @@
             };
           };
           presets = {
+            bottom_search = false;
             command_palette = true;
             long_message_to_split = true;
             lsp_doc_border = true;
@@ -102,31 +110,37 @@
         };
       };
 
-      lualine = {
+      statusline.lualine = {
         enable = true;
-        settings = {
+        setupOpts = {
           options = {
             theme = "tokyonight";
             globalstatus = true;
           };
-          sections.lualine_z = [
-            {
-              __raw = ''
+          sections = {
+            lualine_a = lib.mkForce [ "mode" ];
+            lualine_b = lib.mkForce [ "branch" "diff" "diagnostics" ];
+            lualine_c = lib.mkForce [ "filename" ];
+            lualine_x = lib.mkForce [ "encoding" "fileformat" "filetype" ];
+            lualine_y = lib.mkForce [ "progress" ];
+            lualine_z = lib.mkForce [
+              (mkLuaInline ''
                 function()
                   return " " .. os.date("%R")
                 end
-              '';
-            }
-          ];
+              '')
+            ];
+          };
         };
       };
 
-      friendly-snippets.enable = true;
-
-      blink-cmp = {
+      autocomplete.blink-cmp = {
         enable = true;
-        settings = {
-          keymap.preset = "super-tab";
+        friendly-snippets.enable = true;
+        setupOpts = {
+          keymap = lib.mkForce {
+            preset = "super-tab";
+          };
           signature.enabled = true;
           completion = {
             accept.auto_brackets.enabled = true;
@@ -143,7 +157,7 @@
             };
           };
           sources = {
-            default = [ "lsp" "path" "snippets" "buffer" ];
+            default = lib.mkForce [ "lsp" "path" "snippets" "buffer" ];
             providers = {
               lsp.score_offset = 100;
               buffer = {
@@ -155,16 +169,16 @@
         };
       };
 
-      nvim-autopairs = {
+      autopairs.nvim-autopairs = {
         enable = true;
-        settings = {
+        setupOpts = {
           check_ts = true;
         };
       };
 
-      snacks = {
+      utility.snacks-nvim = {
         enable = true;
-        settings = {
+        setupOpts = {
           indent = {
             enabled = true;
             indent = {
@@ -210,11 +224,8 @@
 
       treesitter = {
         enable = true;
-        settings = {
-          highlight.enable = true;
-          indent.enable = true;
-        };
-        grammarPackages = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
+        indent.enable = true;
+        grammars = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
           bash
           css
           html
@@ -229,45 +240,45 @@
           yaml
         ];
       };
-    };
 
-    keymaps = [
-      {
-        mode = "n";
-        key = "<leader><space>";
-        action = "<cmd>lua Snacks.picker.files()<cr>";
-        options.desc = "Find files";
-      }
-      {
-        mode = "n";
-        key = "<leader>ff";
-        action = "<cmd>lua Snacks.picker.files()<cr>";
-        options.desc = "Find files";
-      }
-      {
-        mode = "n";
-        key = "<leader>fg";
-        action = "<cmd>lua Snacks.picker.grep()<cr>";
-        options.desc = "Live grep (hidden)";
-      }
-      {
-        mode = "n";
-        key = "<leader>fb";
-        action = "<cmd>lua Snacks.picker.buffers()<cr>";
-        options.desc = "Buffers";
-      }
-      {
-        mode = "n";
-        key = "<leader>e";
-        action = "<cmd>lua Snacks.explorer()<cr>";
-        options.desc = "File explorer";
-      }
-      {
-        mode = "n";
-        key = "<Esc>";
-        action = "<cmd>nohlsearch<cr>";
-        options.desc = "Clear search highlight";
-      }
-    ];
+      keymaps = [
+        {
+          mode = "n";
+          key = "<leader><space>";
+          action = "<cmd>lua Snacks.picker.files()<cr>";
+          desc = "Find files";
+        }
+        {
+          mode = "n";
+          key = "<leader>ff";
+          action = "<cmd>lua Snacks.picker.files()<cr>";
+          desc = "Find files";
+        }
+        {
+          mode = "n";
+          key = "<leader>fg";
+          action = "<cmd>lua Snacks.picker.grep()<cr>";
+          desc = "Live grep (hidden)";
+        }
+        {
+          mode = "n";
+          key = "<leader>fb";
+          action = "<cmd>lua Snacks.picker.buffers()<cr>";
+          desc = "Buffers";
+        }
+        {
+          mode = "n";
+          key = "<leader>e";
+          action = "<cmd>lua Snacks.explorer()<cr>";
+          desc = "File explorer";
+        }
+        {
+          mode = "n";
+          key = "<Esc>";
+          action = "<cmd>nohlsearch<cr>";
+          desc = "Clear search highlight";
+        }
+      ];
+    };
   };
 }

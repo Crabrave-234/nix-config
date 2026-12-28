@@ -1,7 +1,42 @@
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
+let
+  westonIni = (pkgs.formats.ini { }).generate "weston.ini" {
+    libinput = {
+      enable-tap = config.services.libinput.mouse.tapping;
+      left-handed = config.services.libinput.mouse.leftHanded;
+    };
+    keyboard = {
+      keymap_model = config.services.xserver.xkb.model;
+      keymap_layout = config.services.xserver.xkb.layout;
+      keymap_variant = config.services.xserver.xkb.variant;
+      keymap_options = config.services.xserver.xkb.options;
+    };
+  };
+
+  sddmWeston = pkgs.writeShellScript "sddm-weston-igpu" ''
+    args=()
+    if [ -e /dev/dri/by-path/pci-0000:07:00.0-card ]; then
+      card="$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/readlink -f /dev/dri/by-path/pci-0000:07:00.0-card)")"
+      args+=(--drm-device="$card")
+    fi
+    exec ${lib.getExe pkgs.weston} "''${args[@]}" --shell=kiosk -c ${westonIni}
+  '';
+  sddmTheme = pkgs.runCommand "sddm-hyprlock-match" { } ''
+    mkdir -p $out/share/sddm/themes/hyprlock-match
+    cp -r ${./system/sddm-theme}/* $out/share/sddm/themes/hyprlock-match/
+  '';
+in
 {
-  services.displayManager.ly.enable = true;
+  environment.systemPackages = [ sddmTheme ];
+
+  services.displayManager.sddm = {
+    enable = true;
+    wayland.enable = true;
+    theme = "hyprlock-match";
+    settings.Wayland.CompositorCommand = toString sddmWeston;
+  };
+
   programs.dconf.enable = true;
   xdg.sounds.enable = false;
 

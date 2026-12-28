@@ -1,4 +1,4 @@
-{ lib, nixvim, ... }:
+{ lib, nvf, ... }:
 
 {
   imports = [
@@ -7,7 +7,7 @@
     ./system/networking.nix
     ./system/hardware.nix
     ./userspace/users.nix
-    ./gaming/gaming.nix
+    #./gaming/gaming.nix
     ./packages.nix
     ./desktop.nix
   ];
@@ -61,7 +61,7 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "backup";
-    sharedModules = [ nixvim.homeModules.nixvim ];
+    sharedModules = [ nvf.homeModules.nvf ];
     users.kaushik = import ./userspace/home.nix;
   };
 

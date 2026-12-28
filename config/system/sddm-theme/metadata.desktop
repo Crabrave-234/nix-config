@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=hyprlock-match
+Description=Minimal SDDM theme matching hyprlock layout and matugen colors
+Author=Kaushik
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=hyprlock-match
+Theme-API=2.0
+QtVersion=6

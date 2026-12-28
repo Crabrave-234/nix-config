@@ -77,6 +77,31 @@ in
     enable = true;
   };
 
+  systemd.services.plymouth-quit.serviceConfig.ExecStart = [
+    ""
+    "-${config.boot.plymouth.package}/bin/plymouth quit --retain-splash"
+  ];
+
+  systemd.services.systemd-boot-random-seed.enable = false;
+  systemd.services.boot-random-seed-late = {
+    description = "Update Boot Loader Random Seed (Deferred)";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "local-fs.target" "systemd-random-seed.service" ];
+    unitConfig = {
+      ConditionVirtualization = "!container";
+      ConditionPathExists = [
+        "|/sys/firmware/efi/efivars/LoaderFeatures-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
+        "|/sys/firmware/efi/efivars/StubFeatures-4a67b082-0a4c-41cf-b6c7-440b29bb8c4f"
+      ];
+    };
+    environment.SYSTEMD_ESP_PATH = "/boot";
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${config.systemd.package}/bin/bootctl --graceful random-seed";
+    };
+  };
+
   systemd.network.wait-online.enable = false;
   systemd.services.tlp.before = lib.mkForce [ ];
   systemd.coredump.enable = false;

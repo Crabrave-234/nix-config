@@ -15,16 +15,16 @@
       url = "github:jacopone/antigravity-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nixvim = {
-      url = "github:nix-community/nixvim/nixos-26.11";
+    nvf = {
+      url = "github:NotAShelf/nvf/release/26.12";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
 
-  outputs = { nixpkgs, home-manager, m3shapes, antigravity-nix, nixvim, ... }: {
+  outputs = { nixpkgs, home-manager, m3shapes, antigravity-nix, nvf, ... }: {
     nixosConfigurations.Kaushik-PC = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
-      specialArgs = { inherit m3shapes antigravity-nix nixvim; };
+      specialArgs = { inherit m3shapes antigravity-nix nvf; };
       modules = [
         ./config/main.nix
         home-manager.nixosModules.home-manager
