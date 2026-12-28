@@ -5,6 +5,7 @@
     ./theme.nix
     ./nvim.nix
     ./packages.nix
+    #./yt-dlp.nix
   ];
 
   home.username = "kaushik";
