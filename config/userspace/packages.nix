@@ -6,7 +6,8 @@ in
 {
   home.packages = with pkgs; [
     (python3.withPackages (ps: with ps; [ pip ]))
-    _7zip-zstd-rar
+    p7zip
+    unrar
     btop
     eza
     chromiumWrapped

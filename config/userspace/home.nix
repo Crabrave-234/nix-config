@@ -31,6 +31,8 @@
     '';
     "btop".source = ./dotfiles/btop;
     "chromium-flags.conf".source = ./dotfiles/chromium-flags.conf;
+    "cmus/rc".source = ./dotfiles/cmus/rc;
+    "cmus/yazi.theme".source = ./dotfiles/cmus/yazi.theme;
     "fastfetch".source = ./dotfiles/fastfetch;
     "hypr".source = ./dotfiles/hypr;
     "kitty".source = ./dotfiles/kitty;
