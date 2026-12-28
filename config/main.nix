@@ -1,4 +1,4 @@
-{ lib, nvf, ... }:
+{ lib, nvf, antigravity-nix, ... }:
 
 {
   imports = [
@@ -15,10 +15,6 @@
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];
     auto-optimise-store = true;
-    substituters = lib.mkForce [
-      "https://nixos-cache-proxy.cofob.dev"
-      "https://cache.nixos.org"
-    ];
   };
 
   nix.gc = {
@@ -28,7 +24,12 @@
   };
 
   nix.channel.enable = false;
-  nix.registry = lib.mkForce { };
+
+  systemd.oomd = {
+    enable = true;
+    enableRootSlice = true;
+    enableUserSlices = true;
+  };
 
   services.journald.settings.Journal = {
     Audit = "keep";
@@ -62,6 +63,7 @@
     useUserPackages = true;
     backupFileExtension = "backup";
     sharedModules = [ nvf.homeModules.nvf ];
+    extraSpecialArgs = { inherit antigravity-nix; };
     users.kaushik = import ./userspace/home.nix;
   };
 

@@ -35,6 +35,7 @@ in
     "systemd.show_status=auto"
     "rd.systemd.show_status=auto"
     "vt.global_cursor_default=0"
+    "cfg80211.ieee80211_regdom=IN"
   ];
 
   boot.plymouth = {
@@ -63,15 +64,7 @@ in
     "vm.page-cluster" = 0;
   };
 
-  hardware.enableRedistributableFirmware = false;
-  hardware.firmware = [
-    (pkgs.runCommand "linux-firmware-minimal" { } ''
-      mkdir -p $out/lib/firmware
-      for dir in amd amdgpu amd-ucode mediatek; do
-        cp -r ${pkgs.linux-firmware}/lib/firmware/$dir $out/lib/firmware/$dir
-      done
-    '')
-  ];
+  hardware.enableRedistributableFirmware = true;
 
  hardware.graphics = {
     enable = true;

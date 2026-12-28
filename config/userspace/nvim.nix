@@ -222,20 +222,34 @@ in
         };
       };
 
+      lsp = {
+        enable = true;
+        formatOnSave = false;
+      };
+
+      languages = {
+        enableTreesitter = true;
+        enableFormat = false;
+        enableExtraDiagnostics = false;
+        enableDAP = false;
+
+        nix.enable = true;
+        rust.enable = true;
+        qml.enable = true;
+        clang.enable = true;
+        lua.enable = true;
+        bash.enable = true;
+      };
+
       treesitter = {
         enable = true;
         indent.enable = true;
         grammars = with pkgs.vimPlugins.nvim-treesitter.builtGrammars; [
-          bash
           css
           html
           java
           json
-          lua
           markdown
-          nix
-          qmljs
-          rust
           toml
           yaml
         ];

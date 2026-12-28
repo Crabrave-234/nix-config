@@ -1,9 +1,8 @@
-{ config, pkgs, m3shapes, antigravity-nix, ... }:
+{ config, pkgs, m3shapes, ... }:
 
 let
   servicecore = pkgs.callPackage ./pkgBuilds/servicecore.nix { };
   niri-display-tweaks = pkgs.callPackage ./pkgBuilds/niri-display-tweaks.nix { };
-  chromiumWrapped = pkgs.callPackage ./pkgBuilds/chromiumWrapped.nix { };
   qs-launch = pkgs.callPackage ./pkgBuilds/qs-launch.nix { };
   qs-ipc = pkgs.callPackage ./pkgBuilds/qs-ipc.nix { };
 in
@@ -18,27 +17,9 @@ in
   ];
 
   environment.systemPackages = with pkgs; [
-
-    (python3.withPackages (ps: with ps; [pip]))
-    _7zip-zstd-rar
-    btop
-    eza
-    chromiumWrapped
-    fastfetch
-    fd
-    fzf
-    gdu
-    imagemagick_light
-    jq
     less
     openssh
-    poppler
-    ripgrep
     which
-    (yazi.override { _7zz = _7zip-zstd-rar; })
-    zsh-autosuggestions
-    zsh-patina
-    zsh-powerlevel10k
 
     bluez
     bluez-tools
@@ -47,7 +28,6 @@ in
     jamesdsp
     lm_sensors
     pciutils
-    playerctl
     usbutils
     wiremix
     wireless-regdb
@@ -68,23 +48,5 @@ in
     wl-clipboard
     xdg-utils
     qt6.qtwayland
-    mpv-unwrapped
-    cmus
-    obsidian
-    antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli
-
-    intellij-idea
-    jdk
-    rustc
-    cargo
-    rustfmt
-    clippy
-    rust-analyzer
-    pkg-config
-    clang
   ];
-
-  environment.variables = {
-    RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
-  };
 }

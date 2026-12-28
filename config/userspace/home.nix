@@ -4,6 +4,7 @@
   imports = [
     ./theme.nix
     ./nvim.nix
+    ./packages.nix
   ];
 
   home.username = "kaushik";
@@ -19,6 +20,14 @@
   };
 
   xdg.configFile = {
+    "autostart/gnome-keyring-pkcs11.desktop".text = ''
+      [Desktop Entry]
+      Hidden=true
+    '';
+    "autostart/gnome-keyring-secrets.desktop".text = ''
+      [Desktop Entry]
+      Hidden=true
+    '';
     "btop".source = ./dotfiles/btop;
     "chromium-flags.conf".source = ./dotfiles/chromium-flags.conf;
     "fastfetch".source = ./dotfiles/fastfetch;

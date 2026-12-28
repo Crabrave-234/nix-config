@@ -28,7 +28,7 @@ unset zcompdump_stale
 zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 
-source /run/current-system/sw/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /etc/profiles/per-user/kaushik/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 
 eval "$(zsh-patina activate)"
 
@@ -39,7 +39,7 @@ alias ll='eza -lh --icons=always --group-directories-first --git --color-scale-m
 alias la='eza -lah --icons=always --group-directories-first --git --color-scale-mode=gradient'
 alias lt='eza --tree --level=2 --icons=always --group-directories-first'
 
-source /run/current-system/sw/share/zsh-powerlevel10k/powerlevel10k.zsh-theme
+source /etc/profiles/per-user/kaushik/share/zsh-powerlevel10k/powerlevel10k.zsh-theme
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
 export EDITOR="nvim"

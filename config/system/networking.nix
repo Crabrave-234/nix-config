@@ -14,8 +14,12 @@
       General = {
         EnableNetworkConfiguration = false;
       };
+      Scan = {
+        InitialPeriodicScanInterval = 5;
+      };
       DriverQuirks = {
         PowerSaveDisable = "mt7921e";
+        DefaultInterface = "mt7921e";
       };
     };
   };
@@ -48,7 +52,10 @@
           UseDNS = false;
           RouteMetric = 600;
         };
-        ipv6AcceptRAConfig.RouteMetric = 600;
+        ipv6AcceptRAConfig = {
+          UseDNS = false;
+          RouteMetric = 600;
+        };
       };
     };
   };

@@ -16,5 +16,3 @@
 	autoStash = true
 [color]
 	ui = auto
-[safe]
-	directory = /etc/nixos
