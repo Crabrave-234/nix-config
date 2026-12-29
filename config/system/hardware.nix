@@ -1,5 +1,8 @@
 { pkgs, ... }:
 
+let
+  msi-mute-leds = pkgs.callPackage ../pkgBuilds/msi-mute-leds.nix { };
+in
 {
   hardware.uinput.enable = true;
 
@@ -63,6 +66,8 @@
       CPU_SCALING_MAX_FREQ_ON_BAT = 2600000;
       CPU_SCALING_MIN_FREQ_ON_SAV = 413000;
       CPU_SCALING_MAX_FREQ_ON_SAV = 2600000;
+      STOP_CHARGE_THRESH_BAT1 = 80;
+      START_CHARGE_THRESH_BAT1 = 70;
     };
   };
 
@@ -77,7 +82,20 @@
     ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="0e8d", ATTR{idProduct}=="0608", TEST=="power/control", ATTR{power/control}="on"
     ACTION=="add|change", ENV{DEVTYPE}=="disk", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
     SUBSYSTEM=="powercap", KERNEL=="intel-rapl:*", RUN+="${pkgs.coreutils}/bin/chmod 0444 /sys/class/powercap/%k/energy_uj"
-
+    ACTION=="add", SUBSYSTEM=="leds", KERNEL=="platform::mute", ATTR{trigger}="none", RUN+="${pkgs.coreutils}/bin/chgrp audio %S%p/brightness", RUN+="${pkgs.coreutils}/bin/chmod 0664 %S%p/brightness"
+    ACTION=="add", SUBSYSTEM=="leds", KERNEL=="platform::micmute", ATTR{trigger}="none", RUN+="${pkgs.coreutils}/bin/chgrp audio %S%p/brightness", RUN+="${pkgs.coreutils}/bin/chmod 0664 %S%p/brightness"
   '';
+
+  systemd.user.services.msi-mute-leds = {
+    description = "Sync PipeWire mute state to MSI EC LEDs";
+    after = [ "pipewire.service" "wireplumber.service" ];
+    partOf = [ "pipewire.service" ];
+    wantedBy = [ "default.target" ];
+    serviceConfig = {
+      ExecStart = "${msi-mute-leds}/bin/msi-mute-leds";
+      Restart = "always";
+      RestartSec = 2;
+    };
+  };
 
 }
