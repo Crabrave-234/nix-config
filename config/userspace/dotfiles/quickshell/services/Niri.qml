@@ -18,6 +18,7 @@ Singleton {
     var win = NiriIpcBackend.activeToplevel;
     return (win && win.id !== undefined) ? win : null;
   }
+  readonly property bool overviewOpen: NiriIpcBackend.overviewOpen
 
   readonly property ShellScreen activeScreen: {
     var screens = Quickshell.screens ?? [];

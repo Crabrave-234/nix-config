@@ -7,6 +7,7 @@ import qs.services
 import servicecore 1.0
 import qs.modules.overlays
 import qs.modules.launcher
+import qs.modules.overview
 
 ShellRoot {
   id: root
@@ -25,12 +26,6 @@ ShellRoot {
     ShellState;
 
     ShellState.openLauncher();
-  }
-
-  Binding {
-    target: SystemMonitorBackend
-    property: "active"
-    value: ShellState.launcherOpen
   }
 
   IpcHandler {
@@ -105,6 +100,8 @@ ShellRoot {
   }
 
   LauncherWindow {}
+
+  OverviewRail {}
 
   ScreenOverlays {}
 }

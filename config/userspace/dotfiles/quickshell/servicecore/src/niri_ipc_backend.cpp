@@ -57,12 +57,27 @@ void NiriIpcBackend::onEventData() {
     m_eventBuffer.append(m_eventSocket.readAll());
     int nl;
     bool shouldRefresh = false;
+    bool overviewChanged = false;
     while ((nl = m_eventBuffer.indexOf('\n')) >= 0) {
         const QByteArray line = m_eventBuffer.left(nl);
         m_eventBuffer.remove(0, nl + 1);
-        if (line.contains("Workspace") || line.contains("Window") || line.contains("Output")) {
+        if (line.contains("OverviewOpenedOrClosed")) {
+            const QJsonDocument doc = QJsonDocument::fromJson(line);
+            if (doc.isObject()) {
+                const QJsonObject ev =
+                    doc.object().value(QStringLiteral("OverviewOpenedOrClosed")).toObject();
+                const bool isOpen = ev.value(QStringLiteral("is_open")).toBool();
+                if (isOpen != m_overviewOpen) {
+                    m_overviewOpen = isOpen;
+                    overviewChanged = true;
+                }
+            }
+        } else if (line.contains("Workspace") || line.contains("Window") || line.contains("Output")) {
             shouldRefresh = true;
         }
+    }
+    if (overviewChanged) {
+        emit stateChanged();
     }
     if (shouldRefresh) {
         m_debounceTimer.start();
@@ -146,7 +161,36 @@ void NiriIpcBackend::refresh() {
             m_activeToplevel = val.toObject().toVariantMap();
         } else {
             m_activeToplevel.clear();
+            // When an exclusive-focus layer-shell surface (such as the launcher)
+            // is open, niri returns null for FocusedWindow while preserving the
+            // highlighted window in the focused workspace's active_window_id.
+            bool hasActiveWindowId = false;
+            const qint64 activeWindowId =
+                m_focusedWorkspace.value(QStringLiteral("active_window_id"))
+                    .toLongLong(&hasActiveWindowId);
+            if (hasActiveWindowId) {
+                const QJsonObject windowsReply = sendRequest("\"Windows\"\n");
+                if (windowsReply.contains(QStringLiteral("Windows"))) {
+                    const QJsonArray windows =
+                        windowsReply.value(QStringLiteral("Windows")).toArray();
+                    for (const QJsonValue &w : windows) {
+                        if (!w.isObject()) continue;
+                        const QJsonObject wObj = w.toObject();
+                        const QJsonValue idVal = wObj.value(QStringLiteral("id"));
+                        if (idVal.isDouble() && idVal.toInteger() == activeWindowId) {
+                            m_activeToplevel = wObj.toVariantMap();
+                            break;
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    const QJsonObject overviewReply = sendRequest("\"OverviewState\"\n");
+    if (overviewReply.contains(QStringLiteral("OverviewState"))) {
+        const QJsonObject ovObj = overviewReply.value(QStringLiteral("OverviewState")).toObject();
+        m_overviewOpen = ovObj.value(QStringLiteral("is_open")).toBool();
     }
 
     m_stateTick += 1;

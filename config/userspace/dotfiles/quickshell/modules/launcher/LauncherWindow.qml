@@ -10,7 +10,7 @@ DrawerShell {
   id: launcherWindow
 
   side: "left"
-  drawerWidth: 770
+  drawerWidth: 420
   drawerRadius: 14
   edgeMargin: 4
   drawerColor: Theme.bg
@@ -72,32 +72,9 @@ DrawerShell {
     enabled: launcherWindow.visible
   }
 
-  SideRail {
-    id: verticalRail
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: parent.left
-    width: 56
-    railActive: launcherWindow.visible
-  }
-
-  Rectangle {
-    id: railDivider
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: verticalRail.right
-    anchors.topMargin: 14
-    anchors.bottomMargin: 14
-    width: 1
-    color: Theme.surface0
-  }
-
   Item {
     id: launcherSection
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: railDivider.right
-    width: 356
+    anchors.fill: parent
     clip: true
 
     ColumnLayout {
@@ -314,6 +291,23 @@ DrawerShell {
         }
       }
 
+      MediaCard {
+        id: mediaCard
+        Layout.fillWidth: true
+        Layout.preferredHeight: implicitHeight
+        contentPadding: 11
+        artSize: 44
+        playButtonSize: 34
+        skipButtonSize: 26
+        player: Media.activePlayer
+        availablePlayersCount: Media.availablePlayers.length
+        onCycleSourceRequested: Media.cycleSource()
+        transformOrigin: Item.Left
+        transform: Translate {
+          id: mediaSlide
+        }
+      }
+
       QuickControls {
         id: quickControls
         Layout.fillWidth: true
@@ -322,36 +316,6 @@ DrawerShell {
           id: quickSlide
         }
       }
-    }
-  }
-
-  Rectangle {
-    id: dashDivider
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: launcherSection.right
-    anchors.topMargin: 14
-    anchors.bottomMargin: 14
-    width: 1
-    color: Theme.surface0
-  }
-
-  Item {
-    id: dashSection
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
-    anchors.left: dashDivider.right
-    anchors.right: parent.right
-    clip: true
-
-    DashboardColumn {
-      anchors.fill: parent
-      anchors.topMargin: 16
-      anchors.bottomMargin: 16
-      anchors.leftMargin: 14
-      anchors.rightMargin: 14
-      panelOpen: launcherWindow.panelOpen
-      windowVisible: launcherWindow.visible
     }
   }
 
@@ -386,10 +350,20 @@ DrawerShell {
     slideOvershoot: 0.85
   }
   RevealAnim {
+    targetItem: mediaCard
+    targetSlide: mediaSlide
+    active: launcherWindow.panelOpen
+    delayMs: 120
+    offsetX: -64
+    slideDuration: 405
+    fadeDuration: 240
+    slideOvershoot: 0.85
+  }
+  RevealAnim {
     targetItem: quickControls
     targetSlide: quickSlide
     active: launcherWindow.panelOpen
-    delayMs: 135
+    delayMs: 140
     offsetX: -68
     slideDuration: 410
     fadeDuration: 240

@@ -1,7 +1,6 @@
 import QtQuick
 import qs.services
 import qs.components
-import "widgets"
 
 Item {
   id: verticalRail

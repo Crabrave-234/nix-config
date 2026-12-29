@@ -19,6 +19,7 @@ class NiriIpcBackend : public QObject {
     Q_PROPERTY(QVariantMap focusedWorkspace READ focusedWorkspace NOTIFY stateChanged)
     Q_PROPERTY(QString focusedOutputName READ focusedOutputName NOTIFY stateChanged)
     Q_PROPERTY(QVariantMap activeToplevel READ activeToplevel NOTIFY stateChanged)
+    Q_PROPERTY(bool overviewOpen READ overviewOpen NOTIFY stateChanged)
 
 public:
     explicit NiriIpcBackend(QObject *parent = nullptr);
@@ -28,6 +29,7 @@ public:
     QVariantMap focusedWorkspace() const { return m_focusedWorkspace; }
     QString focusedOutputName() const { return m_focusedOutputName; }
     QVariantMap activeToplevel() const { return m_activeToplevel; }
+    bool overviewOpen() const { return m_overviewOpen; }
 
     Q_INVOKABLE void startEventStream();
     Q_INVOKABLE void refresh();
@@ -56,4 +58,5 @@ private:
     QVariantMap m_focusedWorkspace;
     QString m_focusedOutputName;
     QVariantMap m_activeToplevel;
+    bool m_overviewOpen = false;
 };
