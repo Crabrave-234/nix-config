@@ -24,7 +24,6 @@ public:
     QVariantList clipboardItems() const { return m_clipboardItems; }
     bool clipboardLoaded() const noexcept { return m_clipboardLoaded; }
 
-    Q_INVOKABLE double calculateFuzzyScore(const QString &query, const QString &target, bool allowScatter = true) const;
     Q_INVOKABLE QVariantList searchEmojis(const QString &query, const QString &categoryLabel = QStringLiteral("EMOJI")) const;
     Q_INVOKABLE void startFileSearch(const QString &query, const QString &homeDir);
     Q_INVOKABLE void clearFileSearch();

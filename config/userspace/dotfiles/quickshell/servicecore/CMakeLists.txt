@@ -18,8 +18,6 @@ qt_add_qml_module(servicecore
     SOURCES
         src/sysfs_utils.h
         src/sysfs_utils.cpp
-        src/system_monitor_backend.h
-        src/system_monitor_backend.cpp
         src/power_backend.h
         src/power_backend.cpp
         src/network_backend.h

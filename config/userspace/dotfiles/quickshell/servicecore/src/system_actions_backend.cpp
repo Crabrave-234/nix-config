@@ -127,11 +127,3 @@ QVariantList SystemActionsBackend::evalVerbsStatic(const QString &query, const Q
     out.append(buckets[2]);
     return out;
 }
-
-QVariant SystemActionsBackend::evaluateHexColor(const QString &query, const QString &categoryLabel) const {
-    return evalHexStatic(query, categoryLabel);
-}
-
-QVariantList SystemActionsBackend::evaluateSystemVerbs(const QString &query, const QString &categoryLabel) const {
-    return evalVerbsStatic(query, categoryLabel);
-}

@@ -307,11 +307,3 @@ QVariant CalculatorBackend::evalConversionStatic(const QString &query) {
     }
     return {};
 }
-
-QVariant CalculatorBackend::evaluateMath(const QString &raw) const {
-    return evalMathStatic(raw);
-}
-
-QVariant CalculatorBackend::evaluateConversion(const QString &query) const {
-    return evalConversionStatic(query);
-}

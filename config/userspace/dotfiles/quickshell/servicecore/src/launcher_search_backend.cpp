@@ -62,10 +62,6 @@ LauncherSearchBackend::~LauncherSearchBackend() {
     m_clipSeq.fetch_add(1, std::memory_order_relaxed);
 }
 
-double LauncherSearchBackend::calculateFuzzyScore(const QString &query, const QString &target, bool allowScatter) const {
-    return AppSearchBackend::fuzzyScoreStatic(query.toLower(), target.toLower(), allowScatter);
-}
-
 QVariantList LauncherSearchBackend::searchEmojis(const QString &query, const QString &categoryLabel) const {
     const QString trimmed = query.trimmed();
     const QString lower = trimmed.toLower();

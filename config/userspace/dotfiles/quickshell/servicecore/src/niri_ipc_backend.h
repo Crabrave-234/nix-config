@@ -40,18 +40,19 @@ signals:
     void stateChanged();
 
 private:
-    QString socketPath() const;
     void connectEventStream();
     void onEventData();
     QJsonObject sendRequest(const QByteArray &requestLine) const;
     void sendAction(const QByteArray &requestLine) const;
 
+    QString m_socketPath;
     QLocalSocket m_eventSocket;
     mutable QLocalSocket m_cmdSocket;
     QByteArray m_eventBuffer;
     QTimer m_debounceTimer;
     QTimer m_reconnectTimer;
     bool m_eventStreamEnabled = false;
+    bool m_needsOverviewSync = true;
 
     int m_stateTick = 0;
     QVariantList m_workspaces;

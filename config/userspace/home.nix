@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, ... }:
 
 {
   imports = [
@@ -39,7 +39,14 @@
     "mimeapps.list".source = ./dotfiles/mimeapps.list;
     "mpv".source = ./dotfiles/mpv;
     "niri".source = ./dotfiles/niri;
-    "quickshell".source = ./dotfiles/quickshell;
+    "quickshell".source = lib.cleanSourceWith {
+      src = ./dotfiles/quickshell;
+      filter = path: _type:
+        let
+          rel = lib.removePrefix (toString ./dotfiles/quickshell + "/") (toString path);
+        in
+        rel != "servicecore" && !(lib.hasPrefix "servicecore/" rel);
+    };
     "user-dirs.conf".source = ./dotfiles/user-dirs.conf;
     "user-dirs.dirs".source = ./dotfiles/user-dirs.dirs;
     "user-dirs.locale".source = ./dotfiles/user-dirs.locale;

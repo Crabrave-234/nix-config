@@ -19,7 +19,6 @@ public:
     Q_INVOKABLE QString networkSymbol(const QString &netType, bool netPowered, const QString &netLabel) const;
     Q_INVOKABLE QString brightnessSymbol(int pct) const;
     Q_INVOKABLE QString appFallbackSymbol(const QString &appName, const QString &defaultSymbol = QStringLiteral("notifications")) const;
-    Q_INVOKABLE QVariantMap fileStyleForExt(const QString &ext) const;
 
     static QVariantMap fileStyleForExtStatic(std::string_view extLower);
 };

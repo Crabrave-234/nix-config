@@ -28,40 +28,36 @@ Singleton {
     Quickshell.execDetached(["hyprlock"]);
   }
 
-  readonly property alias stopwatch: stopwatchObj
-
-  QtObject {
-    id: stopwatchObj
-
-    property bool running: false
-    property int seconds: 0
-
-    readonly property string formatted: {
-      const h = Math.floor(seconds / 3600);
-      const m = Math.floor((seconds % 3600) / 60);
-      const s = seconds % 60;
-      const mStr = (m < 10 ? "0" : "") + m;
-      const sStr = (s < 10 ? "0" : "") + s;
-      if (h > 0) {
-        return (h < 10 ? "0" : "") + h + ":" + mStr + ":" + sStr;
+  function execClean(argv, workDir) {
+    if (!argv || argv.length === 0) return;
+    const vars = [
+      "QT_QPA_PLATFORMTHEME",
+      "QT_STYLE_OVERRIDE",
+      "VK_DRIVER_FILES",
+      "QSG_RHI_BACKEND",
+      "MALLOC_CONF",
+      "QML_IMPORT_PATH"
+    ];
+    const cmd = ["env", "-u", "QS_ICON_THEME"];
+    const restore = [];
+    for (let i = 0; i < vars.length; i++) {
+      const name = vars[i];
+      const origKey = "QS_ORIG_" + name;
+      cmd.push("-u", name, "-u", origKey);
+      const origVal = Quickshell.env(origKey);
+      if (origVal !== null && origVal !== undefined && origVal !== "") {
+        restore.push(name + "=" + origVal);
       }
-      return mStr + ":" + sStr;
     }
-
-    function toggle() {
-      running = !running;
+    if (workDir && workDir.length > 0) {
+      cmd.push("-C", workDir);
     }
-
-    function reset() {
-      running = false;
-      seconds = 0;
+    for (let k = 0; k < restore.length; k++) {
+      cmd.push(restore[k]);
     }
-  }
-
-  Timer {
-    interval: 1000
-    running: stopwatchObj.running
-    repeat: true
-    onTriggered: stopwatchObj.seconds++
+    for (let j = 0; j < argv.length; j++) {
+      cmd.push(String(argv[j]));
+    }
+    Quickshell.execDetached(cmd);
   }
 }

@@ -135,10 +135,6 @@ Rectangle {
   radius: 12
   color: Theme.mantle
 
-  HoverHandler {
-    id: cardHover
-  }
-
   ColumnLayout {
     id: contentCol
     anchors.left: parent.left

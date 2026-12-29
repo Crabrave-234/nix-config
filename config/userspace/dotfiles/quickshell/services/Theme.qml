@@ -17,7 +17,6 @@ Singleton {
   property string fontNumber: "Inter Medium"
   property string fontSymbol: "Material Symbols Rounded"
   property string fontDisplay: "Poppins"
-  property string fontClock: "Inter Display"
   property string fontEmoji: "Noto Color Emoji"
   property string fontOsd: "Rubik"
 

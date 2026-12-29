@@ -10,15 +10,9 @@ Singleton {
 
   property bool dndActive: false
   property var activePopups: []
-  readonly property alias historyModel: historyListModel
-  readonly property int historyCount: historyListModel.count
 
   property int _uidSeq: 0
   property var _rawRefs: ({})
-
-  ListModel {
-    id: historyListModel
-  }
 
   function resolveIcon(iconName) {
     return Paths.resolveIconSource(iconName, Quickshell.iconPath, Theme.homeDir);
@@ -44,13 +38,6 @@ Singleton {
     }).trim();
   }
 
-  function _findHistoryIndex(uid) {
-    for (var i = 0; i < historyListModel.count; i++) {
-      if (historyListModel.get(i).uid === uid) return i;
-    }
-    return -1;
-  }
-
   function _detachRawRef(uid, action) {
     var raw = _rawRefs[uid];
     if (raw) {
@@ -64,41 +51,25 @@ Singleton {
   }
 
   function _removeUid(uid) {
-    var idx = _findHistoryIndex(uid);
-    if (idx !== -1) historyListModel.remove(idx);
     activePopups = activePopups.filter(p => p.uid !== uid);
     Toast.syncWithPopupQueue();
   }
 
   function _recordEntry(entry, rawNotif, showPopup) {
-    if (!entry.transient) {
-      historyListModel.insert(0, {
-        uid: entry.uid,
-        appName: entry.appName,
-        appIcon: entry.appIcon,
-        summary: entry.summary,
-        body: entry.body,
-        urgency: entry.urgency,
-        time: entry.time
-      });
-      while (historyListModel.count > 25) {
-        var dropped = historyListModel.get(historyListModel.count - 1);
-        var droppedUid = dropped.uid;
-        historyListModel.remove(historyListModel.count - 1);
-        if (!activePopups.some(p => p.uid === droppedUid)) {
-          _detachRawRef(droppedUid, "expire");
-        }
-      }
+    if (!showPopup || dndActive) {
+      if (rawNotif) _detachRawRef(entry.uid, "expire");
+      return;
     }
 
-    if (showPopup && !dndActive) {
-      var popupEntry = Object.assign({}, entry, { rawNotif: rawNotif });
-      delete popupEntry.transient;
-      var nextPopups = activePopups.slice();
-      nextPopups.unshift(popupEntry);
-      activePopups = nextPopups.slice(0, 5);
-      Toast.syncWithPopupQueue();
+    var popupEntry = Object.assign({}, entry, { rawNotif: rawNotif });
+    var nextPopups = activePopups.slice();
+    nextPopups.unshift(popupEntry);
+    while (nextPopups.length > 5) {
+      var dropped = nextPopups.pop();
+      if (dropped && dropped.uid) _detachRawRef(dropped.uid, "expire");
     }
+    activePopups = nextPopups;
+    Toast.syncWithPopupQueue();
   }
 
   function pushLocal(opts) {
@@ -112,30 +83,18 @@ Singleton {
       summary: opts.summary || "",
       body: opts.body || "",
       urgency: opts.urgency !== undefined ? opts.urgency : NotificationUrgency.Normal,
-      time: Qt.formatDateTime(new Date(), "HH:mm"),
-      transient: Boolean(opts.transient)
+      time: Qt.formatDateTime(new Date(), "HH:mm")
     }, null, true);
   }
 
   function dismissPopup(uid, userDismissed) {
     if (!uid) return;
     activePopups = activePopups.filter(p => p.uid !== uid);
-    if (userDismissed) {
-      _detachRawRef(uid, "dismiss");
-    } else if (_findHistoryIndex(uid) === -1) {
-      _detachRawRef(uid, "expire");
-    }
+    _detachRawRef(uid, userDismissed ? "dismiss" : "expire");
     Toast.syncWithPopupQueue();
   }
 
-  function removeHistoryItem(uid) {
-    if (!uid) return;
-    _removeUid(uid);
-    _detachRawRef(uid, "dismiss");
-  }
-
   function clearAllHistory() {
-    historyListModel.clear();
     activePopups = [];
     for (const uid of Object.keys(_rawRefs)) {
       _detachRawRef(uid, "dismiss");
@@ -154,7 +113,7 @@ Singleton {
     bodyMarkupSupported: false
     bodyHyperlinksSupported: false
     bodyImagesSupported: false
-    persistenceSupported: true
+    persistenceSupported: false
     keepOnReload: true
 
     onNotification: notif => {
@@ -179,8 +138,7 @@ Singleton {
         summary: root._sanitizeText(notif.summary),
         body: root._sanitizeText(notif.body),
         urgency: notif.urgency,
-        time: Qt.formatDateTime(new Date(), "HH:mm"),
-        transient: Boolean(notif.transient)
+        time: Qt.formatDateTime(new Date(), "HH:mm")
       }, notif, !notif.lastGeneration);
     }
   }

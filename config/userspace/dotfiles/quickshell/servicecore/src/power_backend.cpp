@@ -154,7 +154,6 @@ void PowerBackend::onUdevReadable() {
         const char *action = udev_device_get_action(dev);
         if (subsys && std::strcmp(subsys, "backlight") == 0 && action && std::strcmp(action, "change") == 0) {
             refreshBrightness();
-            emit backlightChanged();
         } else if (subsys && std::strcmp(subsys, "power_supply") == 0) {
             refreshPowerState();
         }
@@ -184,7 +183,6 @@ void PowerBackend::setSleepInhibited(bool inhibit) {
     if (inhibit == m_inhibitFd.isValid() && !m_inhibitPending) return;
     if (!inhibit) {
         m_inhibitFd = QDBusUnixFileDescriptor();
-        emit sleepInhibitedChanged();
         return;
     }
     if (m_inhibitPending) return;
@@ -211,7 +209,6 @@ void PowerBackend::setSleepInhibited(bool inhibit) {
         if (!self->m_inhibitTarget) return;
         if (reply.isValid()) {
             self->m_inhibitFd = reply.value();
-            emit self->sleepInhibitedChanged();
         }
     });
 }

@@ -175,7 +175,7 @@ Item {
         "sh", String(item.id)
       ]);
     } else if (item.type === "file") {
-      Quickshell.execDetached(["xdg-open", item.path]);
+      ShellState.execClean(["xdg-open", item.path]);
     } else if (item.type === "action") {
       if (item.serviceAction === "lock") {
         ShellState.lock();
@@ -199,15 +199,23 @@ Item {
       } else if (item.serviceAction === "exit") {
         Niri.exit();
       } else if (item.argv && item.argv.length > 0) {
-        Quickshell.execDetached(item.argv);
+        ShellState.execClean(item.argv);
       }
     } else if (item.type === "cmd") {
-      Quickshell.execDetached([
+      ShellState.execClean([
         Theme.configDir + "/kitty/spawn_kitty.sh",
         "sh", "-c", item.cmd
       ]);
     } else if (item.type === "app" && item.app) {
-      item.app.execute();
+      var appCmd = item.app.command || [];
+      if (appCmd.length > 0) {
+        var launchArgv = item.app.runInTerminal
+          ? [Theme.configDir + "/kitty/spawn_kitty.sh"].concat(appCmd)
+          : appCmd;
+        ShellState.execClean(launchArgv, item.app.workingDirectory || "");
+      } else {
+        item.app.execute();
+      }
     }
 
     ShellState.closeLauncher();

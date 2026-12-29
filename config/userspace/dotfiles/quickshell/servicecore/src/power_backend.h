@@ -16,23 +16,19 @@ class PowerBackend : public QObject {
     QML_ELEMENT
     QML_SINGLETON
 
-    Q_PROPERTY(bool sysfsReady READ sysfsReady NOTIFY powerStateChanged)
     Q_PROPERTY(bool isPluggedIn READ isPluggedIn NOTIFY powerStateChanged)
     Q_PROPERTY(bool isCharging READ isCharging NOTIFY powerStateChanged)
     Q_PROPERTY(int batteryPct READ batteryPct NOTIFY powerStateChanged)
     Q_PROPERTY(int brightnessPct READ brightnessPct NOTIFY brightnessPctChanged)
-    Q_PROPERTY(bool sleepInhibited READ sleepInhibited NOTIFY sleepInhibitedChanged)
 
 public:
     explicit PowerBackend(QObject *parent = nullptr);
     ~PowerBackend() override;
 
-    bool sysfsReady() const noexcept { return m_sysfsReady; }
     bool isPluggedIn() const noexcept { return m_isPluggedIn; }
     bool isCharging() const noexcept { return m_isCharging; }
     int batteryPct() const noexcept { return m_batteryPct; }
     int brightnessPct() const noexcept { return m_brightnessPct; }
-    bool sleepInhibited() const noexcept { return m_inhibitFd.isValid(); }
 
     Q_INVOKABLE void refreshPowerState();
     Q_INVOKABLE void refreshBrightness();
@@ -44,8 +40,6 @@ public:
 signals:
     void powerStateChanged();
     void brightnessPctChanged();
-    void backlightChanged();
-    void sleepInhibitedChanged();
 
 private slots:
     void onUdevReadable();

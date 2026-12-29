@@ -3,11 +3,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QProcessEnvironment>
 
 #include <algorithm>
 
-NiriIpcBackend::NiriIpcBackend(QObject *parent) : QObject(parent) {
+NiriIpcBackend::NiriIpcBackend(QObject *parent)
+    : QObject(parent), m_socketPath(QString::fromLocal8Bit(qgetenv("NIRI_SOCKET"))) {
     m_debounceTimer.setSingleShot(true);
     m_debounceTimer.setInterval(40);
     connect(&m_debounceTimer, &QTimer::timeout, this, &NiriIpcBackend::refresh);
@@ -22,6 +22,7 @@ NiriIpcBackend::NiriIpcBackend(QObject *parent) : QObject(parent) {
     connect(&m_eventSocket, &QLocalSocket::connected, this, [this]() {
         m_reconnectTimer.stop();
         m_eventBuffer.clear();
+        m_needsOverviewSync = true;
         m_eventSocket.write("\"EventStream\"\n");
         m_eventSocket.flush();
     });
@@ -33,40 +34,41 @@ NiriIpcBackend::NiriIpcBackend(QObject *parent) : QObject(parent) {
 void NiriIpcBackend::startEventStream() {
     if (m_eventStreamEnabled) return;
     m_eventStreamEnabled = true;
-    if (!socketPath().isEmpty()) {
+    if (!m_socketPath.isEmpty()) {
         refresh();
         connectEventStream();
     }
 }
 
-QString NiriIpcBackend::socketPath() const {
-    return QProcessEnvironment::systemEnvironment().value(QStringLiteral("NIRI_SOCKET"));
-}
-
 void NiriIpcBackend::connectEventStream() {
-    const QString path = socketPath();
-    if (path.isEmpty()) return;
+    if (m_socketPath.isEmpty()) return;
     if (m_eventSocket.state() == QLocalSocket::ConnectedState ||
         m_eventSocket.state() == QLocalSocket::ConnectingState) {
         return;
     }
-    m_eventSocket.connectToServer(path);
+    m_eventSocket.connectToServer(m_socketPath);
 }
 
 void NiriIpcBackend::onEventData() {
     m_eventBuffer.append(m_eventSocket.readAll());
-    int nl;
+    qsizetype start = 0;
+    qsizetype nl;
     bool shouldRefresh = false;
     bool overviewChanged = false;
-    while ((nl = m_eventBuffer.indexOf('\n')) >= 0) {
-        const QByteArray line = m_eventBuffer.left(nl);
-        m_eventBuffer.remove(0, nl + 1);
+    while ((nl = m_eventBuffer.indexOf('\n', start)) >= 0) {
+        const qsizetype lineStart = start;
+        const qsizetype lineLen = nl - lineStart;
+        const QByteArrayView line(m_eventBuffer.constData() + lineStart, lineLen);
+        start = nl + 1;
         if (line.contains("OverviewOpenedOrClosed")) {
-            const QJsonDocument doc = QJsonDocument::fromJson(line);
+            const QJsonDocument doc = QJsonDocument::fromJson(
+                QByteArray::fromRawData(m_eventBuffer.constData() + lineStart, lineLen)
+            );
             if (doc.isObject()) {
                 const QJsonObject ev =
                     doc.object().value(QStringLiteral("OverviewOpenedOrClosed")).toObject();
                 const bool isOpen = ev.value(QStringLiteral("is_open")).toBool();
+                m_needsOverviewSync = false;
                 if (isOpen != m_overviewOpen) {
                     m_overviewOpen = isOpen;
                     overviewChanged = true;
@@ -75,6 +77,9 @@ void NiriIpcBackend::onEventData() {
         } else if (line.contains("Workspace") || line.contains("Window") || line.contains("Output")) {
             shouldRefresh = true;
         }
+    }
+    if (start > 0) {
+        m_eventBuffer.remove(0, start);
     }
     if (overviewChanged) {
         emit stateChanged();
@@ -85,18 +90,17 @@ void NiriIpcBackend::onEventData() {
 }
 
 QJsonObject NiriIpcBackend::sendRequest(const QByteArray &requestLine) const {
-    const QString path = socketPath();
-    if (path.isEmpty()) return {};
+    if (m_socketPath.isEmpty()) return {};
 
     if (m_cmdSocket.state() != QLocalSocket::ConnectedState) {
         m_cmdSocket.abort();
-        m_cmdSocket.connectToServer(path);
+        m_cmdSocket.connectToServer(m_socketPath);
         if (!m_cmdSocket.waitForConnected(150)) return {};
     }
 
     if (m_cmdSocket.write(requestLine) != requestLine.size() || !m_cmdSocket.flush()) {
         m_cmdSocket.abort();
-        m_cmdSocket.connectToServer(path);
+        m_cmdSocket.connectToServer(m_socketPath);
         if (!m_cmdSocket.waitForConnected(150)) return {};
         m_cmdSocket.write(requestLine);
         m_cmdSocket.flush();
@@ -187,10 +191,13 @@ void NiriIpcBackend::refresh() {
         }
     }
 
-    const QJsonObject overviewReply = sendRequest("\"OverviewState\"\n");
-    if (overviewReply.contains(QStringLiteral("OverviewState"))) {
-        const QJsonObject ovObj = overviewReply.value(QStringLiteral("OverviewState")).toObject();
-        m_overviewOpen = ovObj.value(QStringLiteral("is_open")).toBool();
+    if (m_needsOverviewSync) {
+        const QJsonObject overviewReply = sendRequest("\"OverviewState\"\n");
+        if (overviewReply.contains(QStringLiteral("OverviewState"))) {
+            const QJsonObject ovObj = overviewReply.value(QStringLiteral("OverviewState")).toObject();
+            m_overviewOpen = ovObj.value(QStringLiteral("is_open")).toBool();
+            m_needsOverviewSync = false;
+        }
     }
 
     m_stateTick += 1;

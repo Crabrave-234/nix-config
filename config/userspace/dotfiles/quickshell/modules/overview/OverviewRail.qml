@@ -100,9 +100,13 @@ PanelWindow {
       }
     }
 
-    SideRail {
+    Loader {
       anchors.fill: parent
-      railActive: overviewRail.visible
+      active: overviewRail.visible
+      sourceComponent: SideRail {
+        anchors.fill: parent
+        railActive: overviewRail.visible
+      }
     }
   }
 }

@@ -140,10 +140,6 @@ double AppSearchBackend::fuzzyScoreStatic(const QString &q, const QString &targe
     );
 }
 
-double AppSearchBackend::calculateFuzzyScore(const QString &q, const QString &target, bool allowScatter) const {
-    return fuzzyScoreStatic(q, target, allowScatter);
-}
-
 QVariantList AppSearchBackend::indexApplications(const QVariantList &apps, const QJSValue &iconPathFn, const QString &homeDir) const {
     QVariantList indexed;
     indexed.reserve(apps.size());
@@ -263,8 +259,4 @@ QVariantList AppSearchBackend::searchStatic(const QString &query, const QVariant
         results.append(makeAppResult(indexedApps.at(scored[i].idx).toMap(), categoryLabel));
     }
     return results;
-}
-
-QVariantList AppSearchBackend::searchIndexedApps(const QString &query, const QVariantList &indexedApps, int maxResults, const QString &categoryLabel) const {
-    return searchStatic(query, indexedApps, maxResults, categoryLabel);
 }

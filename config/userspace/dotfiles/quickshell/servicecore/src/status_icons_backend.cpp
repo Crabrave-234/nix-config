@@ -88,8 +88,3 @@ QVariantMap StatusIconsBackend::fileStyleForExtStatic(std::string_view extLower)
     out.insert(QStringLiteral("colorKey"), QStringLiteral("fg"));
     return out;
 }
-
-QVariantMap StatusIconsBackend::fileStyleForExt(const QString &ext) const {
-    const QByteArray keyBytes = ext.toLower().toUtf8();
-    return fileStyleForExtStatic(std::string_view(keyBytes.constData(), static_cast<size_t>(keyBytes.size())));
-}
