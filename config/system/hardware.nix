@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 let
-  msi-mute-leds = pkgs.callPackage ../pkgBuilds/msi-mute-leds.nix { };
+  msi-mute-leds = pkgs.callPackage ../packages/pkgBuilds/msi-mute-leds.nix { };
 in
 {
   hardware.uinput.enable = true;

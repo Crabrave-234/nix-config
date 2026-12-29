@@ -3,7 +3,7 @@
 stdenv.mkDerivation {
   pname = "servicecore";
   version = "1.0";
-  src = ../userspace/dotfiles/quickshell/servicecore;
+  src = ../../userspace/dotfiles/quickshell/servicecore;
 
   nativeBuildInputs = [
     cmake

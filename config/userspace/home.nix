@@ -4,8 +4,10 @@
   imports = [
     ./theme.nix
     ./nvim.nix
-    #./yt-dlp.nix
+    ./yt-dlp.nix
   ];
+
+  modules.yt-dlp.enable = true;
 
   home.username = "kaushik";
   home.homeDirectory = "/home/kaushik";

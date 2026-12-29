@@ -6,11 +6,17 @@
     ./system/boot.nix
     ./system/networking.nix
     ./system/hardware.nix
-    ./userspace/users.nix
-    #./gaming/gaming.nix
-    ./packages.nix
+    ./users.nix
+    ./workloads/gaming/gaming.nix
+    ./workloads/llama.nix
+    ./packages/packages.nix
     ./desktop.nix
   ];
+
+  modules = {
+    gaming.enable = true;
+    llama.enable = true;
+  };
 
   nix.settings = {
     experimental-features = [ "nix-command" "flakes" ];

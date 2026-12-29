@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   phonepadPython = pkgs.python3.withPackages (ps: [
@@ -46,26 +46,30 @@ let
   };
 in
 {
-  hardware.graphics.enable32Bit = true;
-  services.pipewire.alsa.support32Bit = true;
-  programs.gamemode.enable = true;
+  options.modules.gaming.enable = lib.mkEnableOption "gaming tools and 32-bit graphics/audio support";
 
-  networking.firewall.allowedTCPPorts = [ 8765 ];
-  
-  programs.appimage = {
-    enable = true;
-    binfmt = true;
-    package = pkgs.appimage-run.override {
-      extraPkgs = pkgs: [ pkgs.temurin-bin-8 ];
+  config = lib.mkIf config.modules.gaming.enable {
+    hardware.graphics.enable32Bit = true;
+    services.pipewire.alsa.support32Bit = true;
+    programs.gamemode.enable = true;
+
+    networking.firewall.allowedTCPPorts = [ 8765 ];
+
+    programs.appimage = {
+      enable = true;
+      binfmt = true;
+      package = pkgs.appimage-run.override {
+        extraPkgs = pkgs: [ pkgs.temurin-bin-8 ];
+      };
     };
-  };
 
-  environment.systemPackages = with pkgs; [
-    lutrisWrapped
-    winetricks
-    gamemode
-    qbittorrent
-    amdgpu_top
-    phonepad
-  ];
+    environment.systemPackages = with pkgs; [
+      lutrisWrapped
+      winetricks
+      gamemode
+      qbittorrent
+      amdgpu_top
+      phonepad
+    ];
+  };
 }

@@ -3,7 +3,7 @@
 stdenv.mkDerivation {
   pname = "niri-display-tweaks";
   version = "1.0";
-  src = ../userspace/dotfiles/niri/niri-display-tweaks;
+  src = ../../userspace/dotfiles/niri/niri-display-tweaks;
 
   nativeBuildInputs = [ pkg-config ];
   buildInputs = [ wayland ];
