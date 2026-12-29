@@ -4,7 +4,6 @@
   imports = [
     ./theme.nix
     ./nvim.nix
-    ./packages.nix
     #./yt-dlp.nix
   ];
 

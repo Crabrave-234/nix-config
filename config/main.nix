@@ -1,4 +1,4 @@
-{ lib, nvf, antigravity-nix, ... }:
+{ lib, nvf, ... }:
 
 {
   imports = [
@@ -63,7 +63,6 @@
     useUserPackages = true;
     backupFileExtension = "backup";
     sharedModules = [ nvf.homeModules.nvf ];
-    extraSpecialArgs = { inherit antigravity-nix; };
     users.kaushik = import ./userspace/home.nix;
   };
 

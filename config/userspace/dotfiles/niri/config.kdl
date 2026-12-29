@@ -15,9 +15,7 @@ cursor {
 }
 
 gestures {
-    hot-corners {
-        off
-    }
+    hot-corners { off; }
 }
 
 
@@ -27,9 +25,7 @@ input {
     keyboard {
         repeat-rate 35
         repeat-delay 250
-        xkb {
-            layout "us"
-        }
+        xkb { layout "us"; }
     }
 
     touchpad {
@@ -49,21 +45,22 @@ layout {
         proportion 0.5
         proportion 0.66667
         proportion 1.0
-      }
+    }
 
-    border { 
-      off 
-    }
-    focus-ring { 
-      off 
-    }
+    border { off; }
+    focus-ring { off; }
+}
+
+blur {
+    passes 3
+    offset 5.0
+    noise 0.04
+    saturation 1.0
 }
 
 prefer-no-csd
 screenshot-path "~/Pictures/screenshot-%Y_%m_%d-%H%M%S.png"
-hotkey-overlay { 
-  skip-at-startup 
-}
+hotkey-overlay { skip-at-startup; }
 
 spawn-at-startup "wl-paste" "--type" "text" "--watch" "cliphist" "store"
 spawn-at-startup "wl-paste" "--type" "image" "--watch" "cliphist" "store"
@@ -79,15 +76,11 @@ window-rule {
 
 window-rule {
     match app-id="^kitty$"
-    background-effect {
-        blur true
-    }
+      background-effect { blur true; }
 }
 
 recent-windows {
-    highlight {
-        corner-radius 12
-    }
+    highlight { corner-radius 12; }
 }
 
 binds {
