@@ -21,7 +21,7 @@
   fileSystems."/boot" =
     { device = "/dev/disk/by-uuid/2D4D-75D3";
       fsType = "vfat";
-      options = [ "fmask=0022" "dmask=0022" ];
+      options = lib.mkForce [ "fmask=0077" "dmask=0077" "noauto" "x-systemd.automount" "x-systemd.idle-timeout=60"];
     };
 
   swapDevices = [ ];
