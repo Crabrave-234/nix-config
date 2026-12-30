@@ -9,13 +9,15 @@
     ./users.nix
     ./workloads/gaming/gaming.nix
     ./workloads/llama.nix
+    ./workloads/vfio.nix
     ./packages/packages.nix
     ./desktop.nix
   ];
 
   modules = {
-    gaming.enable = false;
+    gaming.enable = true;
     llama.enable = true;
+    vfio.enable = false;
   };
 
   nix.settings = {
