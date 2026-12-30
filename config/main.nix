@@ -14,7 +14,7 @@
   ];
 
   modules = {
-    gaming.enable = true;
+    gaming.enable = false;
     llama.enable = true;
   };
 

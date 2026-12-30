@@ -23,8 +23,10 @@ let
         echo "runtime      : $(cat "$DGPU/power/runtime_status" 2>/dev/null || echo n/a) ($(cat "$DGPU/power_state" 2>/dev/null || echo n/a))"
         echo "VRAM / GTT   : $(( $(cat "$DGPU/mem_info_vram_used" 2>/dev/null || echo 0) / 1048576 )) MiB / $(( $(cat "$DGPU/mem_info_gtt_used" 2>/dev/null || echo 0) / 1048576 )) MiB"
       fi
-      if [ "$llama_state" = "active" ] || [ "$webui_state" = "active" ]; then
+      if [ "$webui_state" = "active" ]; then
         echo "Open WebUI   : http://127.0.0.1:${toString openWebuiPort}"
+      fi
+      if [ "$llama_state" = "active" ]; then
         echo "llama-server : http://${llamaHost}:${toString llamaPort}"
       fi
     }
@@ -53,6 +55,24 @@ let
       show_status
     }
 
+    webui_on() {
+      sudo sh -c "
+        if ! systemctl is-active --quiet llama-cpp.service && [ -d '$DGPU' ]; then
+          echo 0 > '$DGPU/d3cold_allowed'
+          echo on > '$DGPU/power/control'
+        fi
+        systemctl start open-webui.service
+      "
+      echo "Open WebUI enabled."
+      show_status
+    }
+
+    webui_off() {
+      sudo systemctl stop open-webui.service
+      echo "Open WebUI disabled."
+      show_status
+    }
+
     case "''${1:-toggle}" in
       on|start|enable)
         turn_on
@@ -63,6 +83,27 @@ let
       status)
         show_status
         ;;
+      webui)
+        case "''${2:-toggle}" in
+          on|start|enable)
+            webui_on
+            ;;
+          off|stop|disable)
+            webui_off
+            ;;
+          toggle)
+            if systemctl is-active --quiet open-webui.service; then
+              webui_off
+            else
+              webui_on
+            fi
+            ;;
+          *)
+            echo "Usage: ai webui [on|off|toggle]" >&2
+            exit 1
+            ;;
+        esac
+        ;;
       toggle)
         if systemctl is-active --quiet llama-cpp.service || systemctl is-active --quiet open-webui.service; then
           turn_off
@@ -71,7 +112,7 @@ let
         fi
         ;;
       *)
-        echo "Usage: ai [on|off|toggle|status]" >&2
+        echo "Usage: ai [on|off|toggle|status|webui [on|off|toggle]]" >&2
         exit 1
         ;;
     esac
@@ -87,6 +128,7 @@ in
       llama-cpp-vulkan
       vulkan-tools
       aiToggle
+      amdtop
     ];
 
     services.llama-cpp = {

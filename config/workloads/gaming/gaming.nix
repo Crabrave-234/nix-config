@@ -68,7 +68,7 @@ in
       winetricks
       gamemode
       qbittorrent
-      amdgpu_top
+      amdtop
       phonepad
     ];
   };
