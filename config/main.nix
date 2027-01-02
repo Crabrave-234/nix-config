@@ -48,6 +48,12 @@
   environment.defaultPackages = lib.mkForce [ ];
   programs.nano.enable = false;
   programs.command-not-found.enable = false;
+  
+  programs.nh = {
+    enable = true;
+    flake = "/etc/nixos"; 
+  };
+
   nixpkgs.config.allowUnfree = true;
 
   time.timeZone = "Asia/Kolkata";
